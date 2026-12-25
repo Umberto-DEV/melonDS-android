@@ -127,6 +127,90 @@ class InputProcessorTest {
         assertEquals(emptyList<RecordedInput>(), frontendListener.events)
     }
 
+    @Test
+    fun `a combo releases the first shoulder and the hold in either press and release order`() {
+        val left = KeyEvent.KEYCODE_BUTTON_L1
+        val right = KeyEvent.KEYCODE_BUTTON_R1
+        for (first in listOf(left, right)) {
+            val second = if (first == left) right else left
+            val shoulder = if (first == left) Input.L else Input.R
+            for (liftFirst in listOf(true, false)) {
+                val processor = processor(
+                    InputConfig(Input.L, InputConfig.Assignment.Key(null, left)),
+                    InputConfig(Input.R, InputConfig.Assignment.Key(null, right)),
+                    combo(Input.FAST_FORWARD_HOLD),
+                )
+                systemListener.events.clear()
+                frontendListener.events.clear()
+                processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, first))
+                processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, second))
+                processor.onKeyEvent(keyEvent(KeyEvent.ACTION_UP, if (liftFirst) first else second))
+                assertEquals(
+                    listOf(RecordedInput.Press(Input.FAST_FORWARD_HOLD), RecordedInput.Release(Input.FAST_FORWARD_HOLD)),
+                    frontendListener.events,
+                )
+                processor.onKeyEvent(keyEvent(KeyEvent.ACTION_UP, if (liftFirst) second else first))
+                assertEquals(listOf(RecordedInput.Press(shoulder), RecordedInput.Release(shoulder)), systemListener.events)
+            }
+        }
+    }
+
+    @Test
+    fun `repeat and duplicate downs never retrigger a toggle even after focus loss`() {
+        val key = KeyEvent.KEYCODE_BUTTON_A
+        val processor = processor(InputConfig(Input.SWAP_SCREENS, InputConfig.Assignment.Key(null, key)))
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, key))
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, key))
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, key, repeatCount = 1))
+        processor.clearPressedKeys()
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, key, repeatCount = 2))
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_UP, key))
+        assertEquals(
+            listOf(RecordedInput.Press(Input.SWAP_SCREENS), RecordedInput.Release(Input.SWAP_SCREENS)),
+            frontendListener.events,
+        )
+    }
+
+    @Test
+    fun `key and axis share one press until the last release or cancellation`() {
+        val key = KeyEvent.KEYCODE_DPAD_RIGHT
+        val processor = processor(
+            InputConfig(Input.RIGHT, InputConfig.Assignment.Key(null, key),
+                InputConfig.Assignment.Axis(null, MotionEvent.AXIS_X, InputConfig.Assignment.Axis.Direction.POSITIVE)),
+        )
+        for (axisFirst in listOf(true, false)) {
+            for (cancel in listOf(true, false)) {
+                systemListener.events.clear()
+                if (axisFirst) dispatchAxis(processor, 0.8f)
+                processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, key))
+                if (!axisFirst) dispatchAxis(processor, 0.8f)
+                if (cancel) processor.clearPressedKeys()
+                if (axisFirst) dispatchAxis(processor, 0f)
+                else processor.onKeyEvent(keyEvent(KeyEvent.ACTION_UP, key))
+                if (!cancel) assertEquals(listOf(RecordedInput.Press(Input.RIGHT)), systemListener.events)
+                if (axisFirst) processor.onKeyEvent(keyEvent(KeyEvent.ACTION_UP, key))
+                else dispatchAxis(processor, 0f)
+                assertEquals(listOf(RecordedInput.Press(Input.RIGHT), RecordedInput.Release(Input.RIGHT)), systemListener.events)
+            }
+        }
+    }
+
+    @Test
+    fun `a shared modifier releases all overlapping holds`() {
+        val processor = processor(
+            combo(Input.FAST_FORWARD_HOLD),
+            InputConfig(Input.A, InputConfig.Assignment.Key(null, KeyEvent.KEYCODE_BUTTON_X, listOf(KeyEvent.KEYCODE_BUTTON_L1))),
+        )
+        pressCombo(processor)
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_X))
+        processor.onKeyEvent(keyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_L1))
+        assertEquals(listOf(RecordedInput.Press(Input.A), RecordedInput.Release(Input.A)), systemListener.events)
+        assertEquals(
+            listOf(RecordedInput.Press(Input.FAST_FORWARD_HOLD), RecordedInput.Release(Input.FAST_FORWARD_HOLD)),
+            frontendListener.events,
+        )
+    }
+
     private fun processor(vararg inputs: InputConfig): InputProcessor =
         InputProcessor(ControllerConfiguration(inputs.toList()), systemListener, frontendListener)
 
@@ -140,8 +224,8 @@ class InputProcessorTest {
         processor.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_R1))
     }
 
-    private fun keyEvent(action: Int, keyCode: Int) =
-        KeyEvent(0, 0, action, keyCode, 0, 0, 7, 0, 0, InputDevice.SOURCE_GAMEPAD)
+    private fun keyEvent(action: Int, keyCode: Int, repeatCount: Int = 0) =
+        KeyEvent(0, 0, action, keyCode, repeatCount, 0, 7, 0, 0, InputDevice.SOURCE_GAMEPAD)
 
     private fun dispatchAxis(processor: InputProcessor, x: Float) {
         val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0 })

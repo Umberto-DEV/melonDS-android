@@ -24,7 +24,6 @@ bool isAudioRunning = false;
 
 std::shared_ptr<oboe::AudioStream> audioStream;
 std::shared_ptr<OboeCallback> outputCallback;
-std::shared_ptr<oboe::StabilizedCallback> stabilizedOutputCallback;
 
 // JNI/UI toggles and the core's Mic_Start/Mic_Stop can overlap setup, settings,
 // pause and teardown. Serialize stream ownership and all start/stop requests.
@@ -57,7 +56,7 @@ namespace MelonDSAndroid
 {
     // AUDIO OUTPUT
 
-    void resetAudioOutputStream();
+    void resetAudioOutputStream(OboeCallback* source);
 
     // Callers of setupAudioOutputStream() and cleanupAudioOutputStream() must hold
     // audioOutputMutex; only the public entry points take it, so a plain mutex is enough.
@@ -79,7 +78,6 @@ namespace MelonDSAndroid
         }
 
         outputCallback = std::make_shared<OboeCallback>(volume, resetAudioOutputStream);
-        stabilizedOutputCallback = std::make_shared<oboe::StabilizedCallback>(outputCallback.get());
 
         outputCallback->setActiveInstance(activeInstance);
 
@@ -92,8 +90,10 @@ namespace MelonDSAndroid
         streamBuilder.setPerformanceMode(performanceMode);
         streamBuilder.setSharingMode(oboe::SharingMode::Shared);
         streamBuilder.setUsage(oboe::Usage::Game);
-        streamBuilder.setDataCallback(stabilizedOutputCallback);
-        streamBuilder.setErrorCallback(stabilizedOutputCallback);
+        // Let Oboe own the actual callback until both data and error delivery finish.
+        // StabilizedCallback pads short callbacks with busy work, even for silence.
+        streamBuilder.setDataCallback(outputCallback);
+        streamBuilder.setErrorCallback(outputCallback);
 
         oboe::Result result = streamBuilder.openStream(audioStream);
         if (result != oboe::Result::OK) {
@@ -102,7 +102,6 @@ namespace MelonDSAndroid
             // below this branch may dereference it.
             Log(Error, "Failed to init audio stream");
             outputCallback = nullptr;
-            stabilizedOutputCallback = nullptr;
         } else {
             audioStream->setPerformanceHintEnabled(true);
             audioStream->setBufferSizeInFrames(std::min(audioStream->getBufferCapacityInFrames(), 2048));
@@ -119,17 +118,22 @@ namespace MelonDSAndroid
 
             audioStream = nullptr;
             outputCallback = nullptr;
-            stabilizedOutputCallback = nullptr;
         }
     }
 
-    void resetAudioOutputStream()
+    void resetAudioOutputStream(OboeCallback* source)
     {
         // Runs on the detached thread Oboe spawns for onErrorAfterClose, never on the data
         // callback thread, so closing a stream from under this lock is allowed; and the stream
         // that errored has already been closed by Oboe, so cleanupAudioOutputStream() sees it
         // past StreamState::Closing and does not close it a second time.
         std::lock_guard<std::mutex> lock(audioOutputMutex);
+
+        // A delayed disconnect belongs to the stream that registered this callback.
+        // Settings, a new session or shutdown may have retired it under the same lock.
+        if (source != outputCallback.get() ||
+            !shouldAudioOutputStreamBeActive(currentAudioSettings.soundEnabled, currentAudioSettings.volume))
+            return;
 
         cleanupAudioOutputStream();
         setupAudioOutputStream(currentAudioSettings.audioLatency, currentAudioSettings.volume);

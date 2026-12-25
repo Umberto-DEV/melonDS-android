@@ -5,6 +5,18 @@ recreation, protection from leftover touch events and allocation-free
 deadline storage in the existing frame message. The [integration record](UPSTREAM.md)
 credits the official app changes and the Mali shader fix.
 
+Control visibility follows the session across both displays. Screen sleep
+and the manual DS lid control are tracked separately. Releasing a combination
+also releases its modifier when the physical key comes up. A held key and a
+joystick axis mapped to the same button can release independently.
+
+The library keeps cached entries while a document tree is unreachable.
+An unchanged scan result no longer republishes the whole list. Archive
+extraction checks the space budget at the start, on eviction and before
+publication, reusing the available space between those checks. A failed
+save read stops launch before native setup. In software rendering, sleeping
+frames skip two texture uploads that would have been discarded.
+
 The published UD Nightly 2.1.1 integrates official Android source `27321156`.
 The original fork comparison used app `c42995ca` and core `431ab4bd`.
 The [upstream reconciliation](UPSTREAM.md) records later source integration;

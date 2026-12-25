@@ -228,6 +228,9 @@ class FileSystemRomsRepository(
                     isDsiWareTitle = rom.isDsiWareTitle,
                     retroAchievementsHash = rom.retroAchievementsHash,
                 )
+                // Scanner results omit persisted settings and usage. Compare the
+                // merged metadata before reordering or republishing the whole list.
+                if (updatedRom == existingRom) return
                 roms.remove(existingRom)
                 roms.add(updatedRom)
             } else {
@@ -271,7 +274,8 @@ class FileSystemRomsRepository(
             scanningStatus.value = RomScanningStatus.SCANNING
             try {
                 if (loadCache) {
-                    val cachedRoms = getCachedRoms().filter { cachedRomStillExists(it.uri) }
+                    val unavailableTrees = mutableSetOf<Uri>()
+                    val cachedRoms = getCachedRoms().filter { cachedRomStillExists(it.uri, unavailableTrees) }
                     synchronized(roms) {
                         roms.addAll(cachedRoms)
                         onRomsChanged()
@@ -289,7 +293,7 @@ class FileSystemRomsRepository(
         }
     }
 
-    private fun cachedRomStillExists(uri: Uri): Boolean {
+    private fun cachedRomStillExists(uri: Uri, unavailableTrees: MutableSet<Uri>): Boolean {
         if (uri.scheme != "content") {
             return DocumentFile.fromSingleUri(context, uri)?.exists() == true
         }
@@ -299,13 +303,20 @@ class FileSystemRomsRepository(
             context.contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
                 ?.use { it.moveToFirst() }
 
+        fun root() = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
         return try {
+            // Cache only negative root observations for this pass. Positive observations
+            // must never authorize deletion after a card has been removed mid-scan.
             when {
+                unavailableTrees.isNotEmpty() && DocumentsContract.isTreeUri(uri) && root() in unavailableTrees -> true
                 queryExists(uri) != false -> true
                 !DocumentsContract.isTreeUri(uri) -> false
                 else -> {
-                    val root = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
-                    queryExists(root) != true
+                    val selectedRoot = root()
+                    if (queryExists(selectedRoot) == true) false else {
+                        unavailableTrees.add(selectedRoot)
+                        true
+                    }
                 }
             }
         } catch (e: Exception) {

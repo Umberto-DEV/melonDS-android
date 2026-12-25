@@ -6,6 +6,15 @@ The [package check](../../tools/README.md#candidate-check) records version,
 gitlink, certificate, manifest, ABI and download consistency. The bundle records
 the tested revision and distinguishes local runtime evidence from packaging checks.
 
+- Run `EmulatorControlsTest`, `InputProcessorTest`, `NdsRomCacheSecurityTest`
+  and `FileSystemRomsRepositoryTest` for lid state, hotplug controls, combined
+  inputs, archive budgets and unavailable document trees.
+- Run `tools/host-tests.sh` with the sanitized core and a homebrew test ROM.
+  `SpuOutputLifetimeTest` compares live allocations after warmup and 24
+  console lifetimes at 48 kHz. A 4 KiB allowance excludes small runtime
+  changes. This isolates an output buffer leak from total process memory.
+  Run `tools/host-tests/microphone/lifecycle/run.sh` for delayed disconnects
+  and stop, resume and shutdown policy.
 - Run `LibraryIdentityTest`, the shared touchscreen contract and the cheat search
   tests on the JVM. Exercise custom titles on narrow screens and enlarged text.
 - On a disposable ARM64 Android guest, run `EmulatorSurfaceLifecycleAndroidTest`

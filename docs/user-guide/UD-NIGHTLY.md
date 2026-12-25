@@ -6,6 +6,10 @@ Open a game's details to select and copy its full filename. A custom name can
 use two lines in the library. Clear it to display the original title. Renaming
 a title leaves the file and save paths alone.
 
+When you hide the touch controls, they stay hidden if you reconnect a second
+display. If you closed the DS lid manually, waking the phone keeps it closed
+until you use the lid control again. Your button mappings stay in place.
+
 A folder name now matches the folder itself. Matching individual cheats and
 selector options still leads back to their folders. On Android 13 and later,
 the import dialog asks for notification access when you send progress to

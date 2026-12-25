@@ -90,9 +90,9 @@ CORE_LIB="$CORE_BUILD_DIR/src/libcore.a"
 TEAKRA_LIB="$CORE_BUILD_DIR/src/teakra/src/libteakra.a"
 
 skip_core_tests() {
-    echo "== Skipping the core-dependent JIT tests: $1 =="
-    TEST_NAMES+=("JitInvalidationTest" "JitDifferentialTest")
-    TEST_RESULTS+=("SKIPPED" "SKIPPED")
+    echo "== Skipping the core-dependent tests: $1 =="
+    TEST_NAMES+=("JitInvalidationTest" "SpuOutputLifetimeTest" "JitDifferentialTest")
+    TEST_RESULTS+=("SKIPPED" "SKIPPED" "SKIPPED")
     if [ "${REQUIRE_CORE_TESTS:-0}" = "1" ]; then
         echo "Core tests are required in this environment." >&2
         OVERALL_STATUS=1
@@ -141,6 +141,7 @@ run_core_tests() {
     local core_objects=("$JIT_DIR/HostPlatform.cpp" "$CPP_DIR/FileModeString.cpp" "$CORE_LIB" "$TEAKRA_LIB")
 
     run_test "JitInvalidationTest" "${core_flags[@]}" "$JIT_DIR/JitInvalidationTest.cpp" "${core_objects[@]}"
+    run_test "SpuOutputLifetimeTest" "${core_flags[@]}" "$JIT_DIR/SpuOutputLifetimeTest.cpp" "${core_objects[@]}"
 
     if [ -z "${MELONDS_TEST_ROM:-}" ]; then
         echo "== Skipping JitDifferentialTest: MELONDS_TEST_ROM is not set =="

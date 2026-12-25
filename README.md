@@ -5,6 +5,8 @@
 and its [Android core](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072).
 Custom library names can wrap, the full filename is selectable in game details,
 and each screen waits for its own new dimensions after recreation.
+The app also releases audio buffers on exit and avoids repeated checks
+of an unavailable library folder during a scan.
 See [changes and limitations](docs/current/UPSTREAM.md).
 
 UD Nightly is a fork of [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android), the Android port of the [melonDS](https://melonds.kuribo64.net/) Nintendo DS and DSi emulator. It adds easier setup and controls, and includes fixes for saves, imports, Android lifecycle handling and the native core.

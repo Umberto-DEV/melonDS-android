@@ -6,7 +6,13 @@ The official [Nightly build](https://github.com/rafaelvcaetano/melonDS-android/a
 uses [app 909647ba](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
 and the [Android core at 240e514e](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072).
 UD merges both histories with app `aadd80ad` and core `83d443c5`.
-The app pins UD core `71a1adf49f3555ae57302a6451e5c5fd7ccbdff8`.
+The merged core at `71a1adf4` is followed by UD core
+`485ef16249bdc7f05ca13f35bccae422c1d8f22c`, which frees the SPU output
+buffer on destruction. The app uses Oboe's shared callback ownership directly
+and sets the existing clock correction once before emulation starts.
+The [Oboe wrapper](https://github.com/google/oboe/blob/main/src/common/StabilizedCallback.cpp)
+previously added work to short callbacks. Check low-latency output and
+disconnect recovery separately on each audio route.
 
 | Official change | Integration in UD |
 | --- | --- |

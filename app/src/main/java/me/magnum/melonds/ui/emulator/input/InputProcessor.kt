@@ -12,9 +12,10 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
 
     private val axisStates: Map<Axis, AxisState>
     private val keyCombinations: List<Pair<Input, InputConfig.Assignment.Key>>
-    private val pressedKeys = mutableSetOf<Int>()
-    private val activeKeyCombinations = mutableMapOf<Input, InputConfig.Assignment.Key>()
-    private val activeInputs = mutableSetOf<Input>()
+    // A key completing a combo has no standalone press to undo. Earlier keys may have one.
+    private val pressedKeys = mutableMapOf<Int, Input?>()
+    private val activeKeyCombinations = mutableMapOf<InputConfig.Assignment.Key, Input>()
+    private val activeInputCounts = mutableMapOf<Input, Int>()
 
     init {
         val assignments = controllerConfiguration.inputMapper.flatMap { inputConfig ->
@@ -37,49 +38,36 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
     }
 
     override fun onKeyEvent(keyEvent: KeyEvent): Boolean {
-        if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount > 0 && activeKeyCombinationContains(keyEvent.keyCode)) {
-            return true
-        }
+        val key = keyEvent.keyCode
+        when (keyEvent.action) {
+            KeyEvent.ACTION_DOWN -> {
+                if (keyEvent.repeatCount > 0 || key in pressedKeys) {
+                    return keyToInput(key) != null || keyIsInCombination(key)
+                }
 
-        if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0) {
-            pressedKeys.add(keyEvent.keyCode)
-            keyCombinationToInput(keyEvent.deviceId)?.let { (input, assignment) ->
-                if (activeKeyCombinations[input] == null) {
-                    activeKeyCombinations[input] = assignment
+                pressedKeys[key] = null
+                keyCombinationToInput(keyEvent.deviceId, key)?.let { (input, assignment) ->
+                    activeKeyCombinations[assignment] = input
                     dispatchInputPressed(input)
                     return true
                 }
-            }
-        }
-
-        if (keyEvent.action == KeyEvent.ACTION_UP) {
-            val activeCombination = activeKeyCombinations.entries.firstOrNull { (_, assignment) ->
-                assignment.keyCodes.contains(keyEvent.keyCode)
-            }
-
-            if (activeCombination != null) {
-                pressedKeys.remove(keyEvent.keyCode)
-                activeKeyCombinations.remove(activeCombination.key)
-                dispatchInputReleased(activeCombination.key)
-                return true
-            }
-
-            pressedKeys.remove(keyEvent.keyCode)
-        }
-
-        val input = keyToInput(keyEvent.keyCode)
-            ?: return keyIsInCombination(keyEvent.keyCode)
-        when (keyEvent.action) {
-            KeyEvent.ACTION_DOWN -> {
+                val input = keyToInput(key) ?: return keyIsInCombination(key)
+                pressedKeys[key] = input
                 dispatchInputPressed(input)
                 return true
             }
             KeyEvent.ACTION_UP -> {
-                dispatchInputReleased(input)
-                return true
+                val standalone = pressedKeys.remove(key)
+                val completed = activeKeyCombinations.keys.filter { key in it.keyCodes }
+                for (assignment in completed) {
+                    activeKeyCombinations.remove(assignment)?.let(::dispatchInputReleased)
+                }
+                standalone?.let(::dispatchInputReleased)
+                return standalone != null || completed.isNotEmpty() ||
+                    keyToInput(key) != null || keyIsInCombination(key)
             }
         }
-        return keyIsInCombination(keyEvent.keyCode)
+        return keyIsInCombination(key)
     }
 
     // Focus loss can swallow key-up and neutral-axis events. Release what was actually
@@ -91,7 +79,9 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
             it.active = false
             it.value = 0f
         }
-        activeInputs.toList().forEach(::dispatchInputReleased)
+        val released = activeInputCounts.keys.toList()
+        activeInputCounts.clear()
+        released.forEach(::notifyInputReleased)
     }
 
     override fun onMotionEvent(motionEvent: MotionEvent): Boolean {
@@ -145,17 +135,14 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
         }
     }
 
-    private fun activeKeyCombinationContains(keyCode: Int): Boolean {
-        return activeKeyCombinations.values.any { it.keyCodes.contains(keyCode) }
-    }
-
-    private fun keyCombinationToInput(deviceId: Int?): Pair<Input, InputConfig.Assignment.Key>? {
+    private fun keyCombinationToInput(deviceId: Int, key: Int): Pair<Input, InputConfig.Assignment.Key>? {
         return keyCombinations
             .filter { (_, assignment) ->
+                val keys = assignment.keyCodes
                 (assignment.deviceId == null || assignment.deviceId == deviceId) &&
-                    pressedKeys.containsAll(assignment.keyCodes)
+                    key in keys && pressedKeys.keys.containsAll(keys)
             }
-            .maxByOrNull { (_, assignment) -> assignment.keyCodes.size }
+            .maxByOrNull { (_, assignment) -> assignment.modifierKeyCodes.size }
     }
 
     private fun keyIsInCombination(keyCode: Int): Boolean {
@@ -173,7 +160,10 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
     }
 
     private fun dispatchInputPressed(input: Input) {
-        activeInputs.add(input)
+        // An axis, a key and a combo can independently hold the same logical input.
+        val count = activeInputCounts[input] ?: 0
+        activeInputCounts[input] = count + 1
+        if (count != 0) return
         if (input.isSystemInput) {
             systemInputListener.onKeyPress(input)
         } else {
@@ -182,10 +172,16 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
     }
 
     private fun dispatchInputReleased(input: Input) {
-        // Ignore a late key-up after focus-loss cleanup already released the input.
-        if (!activeInputs.remove(input)) {
+        val count = activeInputCounts[input] ?: return
+        if (count > 1) {
+            activeInputCounts[input] = count - 1
             return
         }
+        activeInputCounts.remove(input)
+        notifyInputReleased(input)
+    }
+
+    private fun notifyInputReleased(input: Input) {
         if (input.isSystemInput) {
             systemInputListener.onKeyReleased(input)
         } else {

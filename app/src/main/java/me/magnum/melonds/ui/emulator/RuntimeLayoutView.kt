@@ -24,8 +24,12 @@ import me.magnum.melonds.ui.emulator.model.RuntimeInputLayoutConfiguration
 import me.magnum.melonds.ui.layouteditor.model.LayoutTarget
 import javax.inject.Inject
 
+internal interface SoftInputPanel {
+    fun setSoftInputVisibility(visible: Boolean)
+}
+
 @AndroidEntryPoint
-class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutView(context, attrs) {
+class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutView(context, attrs), SoftInputPanel {
 
     @Inject
     lateinit var touchVibrator: TouchVibrator
@@ -56,8 +60,8 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         updateVisibility()
     }
 
-    fun toggleSoftInputVisibility() {
-        isSoftInputVisible = !isSoftInputVisible
+    override fun setSoftInputVisibility(visible: Boolean) {
+        isSoftInputVisible = visible
         setLayoutComponentToggleState(LayoutComponent.BUTTON_TOGGLE_SOFT_INPUT, isSoftInputVisible)
         updateVisibility()
     }

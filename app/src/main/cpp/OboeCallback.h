@@ -9,9 +9,8 @@
 class OboeCallback : public oboe::AudioStreamCallback {
 private:
     int _volume;
-    void (*onErrorCallback)(void);
+    void (*onErrorCallback)(OboeCallback*);
     std::ostream* _recordingStream;
-    float audioSampleFrac;
 
     // Written from the JNI thread while the real-time callback may be reading it, so it is
     // never touched without the mutex. The callback only ever try_locks it (see onAudioReady).
@@ -19,14 +18,11 @@ private:
     std::weak_ptr<MelonDSAndroid::MelonInstance> activeInstance;
 
 public:
-    OboeCallback(int volume, void (*onErrorCallback)(void)) : OboeCallback(volume, onErrorCallback, nullptr) { };
-    OboeCallback(int volume, void (*onErrorCallback)(void), std::ostream* recordingStream);
+    OboeCallback(int volume, void (*onErrorCallback)(OboeCallback*)) : OboeCallback(volume, onErrorCallback, nullptr) { };
+    OboeCallback(int volume, void (*onErrorCallback)(OboeCallback*), std::ostream* recordingStream);
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t numFrames) override;
     void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result result) override;
     void setActiveInstance(std::weak_ptr<MelonDSAndroid::MelonInstance> instance);
-
-private:
-    int getNumSamplesOut(int len);
 };
 
 

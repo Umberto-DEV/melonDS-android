@@ -137,6 +137,10 @@ MelonInstance::MelonInstance(int instanceId, std::shared_ptr<EmulatorConfigurati
     retroAchievementsManager = std::make_unique<RetroAchievements::RetroAchievementsManager>(nds);
 
     nds->Reset();
+    // Set the fixed DS clock correction before either audio or emulation starts.
+    // The realtime output callback must not rewrite the resampler while SPU mixes.
+    constexpr float dsFrameRate = 59.8260982880808f;
+    nds->SPU.SetOutputSkew(60.0 / dsFrameRate);
     setBatteryLevels();
     setDateTime();
 }
@@ -408,7 +412,9 @@ u32 MelonInstance::runFrame()
     wildEncounterToggle.afterFrame(wildMemory);
     retroAchievementsManager->FrameUpdate();
 
-    if (!isRendererAccelerated)
+    const bool isSleeping = nds->CPUStop & CPUStop_Sleep;
+    // Sleeping frames are discarded. Software screenshots read the CPU buffers.
+    if (!isRendererAccelerated && !isSleeping)
     {
         int frontbuf = nds->GPU.FrontBuffer;
         if (nds->GPU.Framebuffer[frontbuf][0] && nds->GPU.Framebuffer[frontbuf][1])
@@ -419,12 +425,7 @@ u32 MelonInstance::runFrame()
             glBindTexture(GL_TEXTURE_2D, 0);
         }
     }
-    else
-    {
-        // Do nothing. Emulator already renders into the texture, which was set-up above
-    }
 
-    bool isSleeping = nds->CPUStop & CPUStop_Sleep;
     if (!isSleeping) [[likely]]
     {
         renderFrame->renderFence = eglCreateSyncKHR(currentDisplay, EGL_SYNC_FENCE_KHR, nullptr);
@@ -531,11 +532,6 @@ void MelonInstance::releaseKey(u32 key)
 int MelonInstance::readAudioOutput(s16* buffer, int length)
 {
     return nds->SPU.ReadOutput(buffer, length);
-}
-
-void MelonInstance::setAudioOutputSkew(double skew)
-{
-    nds->SPU.SetOutputSkew(skew);
 }
 
 bool MelonInstance::takeScreenshot()

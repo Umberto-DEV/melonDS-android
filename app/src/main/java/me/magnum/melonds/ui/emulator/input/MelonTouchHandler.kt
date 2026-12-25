@@ -4,12 +4,18 @@ import me.magnum.melonds.MelonEmulator
 import me.magnum.melonds.domain.model.Input
 import me.magnum.melonds.domain.model.Point
 
-class MelonTouchHandler : IInputListener {
-    private var isLidClosed = false
+class MelonTouchHandler(
+    private val sendLidState: (Boolean) -> Unit = { closed ->
+        if (closed) MelonEmulator.onInputDown(Input.HINGE) else MelonEmulator.onInputUp(Input.HINGE)
+    },
+) : IInputListener {
+    private var manualLidClosed = false
+    private var screenOff = false
 
     override fun onKeyPress(key: Input) {
         if (key == Input.HINGE) {
-            handleHingePress()
+            manualLidClosed = !manualLidClosed
+            if (!screenOff) sendLidState(manualLidClosed)
         } else {
             MelonEmulator.onInputDown(key)
         }
@@ -29,18 +35,16 @@ class MelonTouchHandler : IInputListener {
         MelonEmulator.onScreenRelease()
     }
 
-    fun setLidClosed(closed: Boolean) {
-        if (closed != isLidClosed) {
-            isLidClosed = closed
-            if (isLidClosed) {
-                MelonEmulator.onInputDown(Input.HINGE)
-            } else {
-                MelonEmulator.onInputUp(Input.HINGE)
-            }
-        }
+    fun setScreenOff(off: Boolean) {
+        if (screenOff == off) return
+        screenOff = off
+        if (!manualLidClosed) sendLidState(off)
     }
 
-    private fun handleHingePress() {
-        setLidClosed(!isLidClosed)
+    // A replacement emulator starts with an open lid. Sending a synthetic
+    // release would also raise the native lid-open interrupt.
+    fun resetLidForNewSession() {
+        manualLidClosed = false
+        screenOff = false
     }
 }

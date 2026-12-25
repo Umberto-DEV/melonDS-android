@@ -87,11 +87,26 @@ class NotificationPromptAndroidTest {
                     assertTrue(alert.getButton(AlertDialog.BUTTON_POSITIVE).performClick())
                 }
                 ui.waitForIdle(500, 5000)
-                val root = awaitWindow { it.endsWith(".permissioncontroller") }
+                // Google and AOSP images can use different package names for the
+                // controller process and its resources. Match the ID in this window only.
+                fun denyButtons(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> = buildList {
+                    if (node.viewIdResourceName?.endsWith(":id/permission_deny_button") == true) add(node)
+                    for (i in 0 until node.childCount) node.getChild(i)?.let { addAll(denyButtons(it)) }
+                }
+                fun awaitDenialButton(): AccessibilityNodeInfo {
+                    val deadline = SystemClock.uptimeMillis() + 7000
+                    do {
+                        val root = ui.rootInActiveWindow
+                        if (root?.packageName?.toString()?.endsWith(".permissioncontroller") == true) {
+                            denyButtons(root).singleOrNull()?.let { if (it.isVisibleToUser && it.isEnabled) return it }
+                        }
+                        SystemClock.sleep(50)
+                    } while (SystemClock.uptimeMillis() < deadline)
+                    throw AssertionError("Notification denial button never became visible")
+                }
+                val deny = awaitDenialButton()
+                ui.waitForIdle(300, 3000)
                 capture("import-background")
-                val controller = root.packageName.toString()
-                assertTrue(controller.endsWith(".permissioncontroller"))
-                val deny = root.findAccessibilityNodeInfosByViewId("$controller:id/permission_deny_button").single()
                 assertTrue(deny.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                 ui.waitForIdle(500, 5000)
                 awaitWindow { it == app.packageName }

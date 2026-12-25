@@ -132,6 +132,43 @@ class NdsRomCacheSecurityTest {
         assertTrue("cache peaked at $peakBytes bytes with a $maxBytes-byte limit", peakBytes <= maxBytes)
     }
 
+    @Test
+    fun manySmallWritesDoNotReopenTheCacheDirectoryForEveryBlock() {
+        var accesses = 0
+        val counted = object : android.content.ContextWrapper(context) {
+            override fun getExternalCacheDir(): java.io.File? {
+                accesses++
+                return super.getExternalCacheDir()
+            }
+        }
+        val cache = NdsRomCache(counted, settings(SizeUnit.Bytes(128)))
+        val game = rom("content://roms/small-writes")
+        cache.cacheRom(game, object : NdsRomCache.RomExtractor {
+            override fun getExtractedRomFileSize(): SizeUnit? = null
+            override fun saveRomFile(fileStream: OutputStream): Boolean {
+                repeat(128) { fileStream.write(it) }
+                return true
+            }
+        })
+        assertTrue("Directory accessed $accesses times", accesses < 8)
+        val file = java.io.File(requireNotNull(cache.getCachedRomFile(game)?.path))
+        org.junit.Assert.assertArrayEquals(ByteArray(128) { it.toByte() }, file.readBytes())
+    }
+
+    @Test
+    fun losingTheCacheDirectoryBeforeBudgetCheckStopsExtraction() {
+        var accesses = 0
+        val unavailable = object : android.content.ContextWrapper(context) {
+            override fun getExternalCacheDir(): java.io.File? =
+                if (++accesses == 1) super.getExternalCacheDir() else null
+        }
+        val cache = NdsRomCache(unavailable, settings(SizeUnit.Bytes(32)))
+        val game = rom("content://roms/missing-cache")
+        val result = runCatching { cache.cacheRom(game, extractor(SizeUnit.Bytes(8), ByteArray(8))) }
+        assertTrue(result.exceptionOrNull() is java.io.IOException)
+        assertTrue(cacheBytesOnDisk() == 0L)
+    }
+
     private fun cacheBytesOnDisk(): Long = context.externalCacheDir
         ?.resolve("extracted_roms")
         ?.listFiles()

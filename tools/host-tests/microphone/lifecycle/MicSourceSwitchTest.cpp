@@ -1,6 +1,7 @@
 // Regression: consuming the blow recording must not leave a device-mic read
 // index outside the new device ring when the user changes microphone source.
 #include "MelonDSAudio.h"
+#include "OboeCallback.h"
 #include "MicInputOboeCallback.h"
 #include <cstdio>
 #include <cstring>
@@ -88,8 +89,50 @@ int testWrapAndSilence() {
     return 0;
 }
 
+extern std::shared_ptr<oboe::AudioStream> audioStream;
+extern std::shared_ptr<OboeCallback> outputCallback;
+
+static int testDelayedOutputDisconnect() {
+    using namespace MelonDSAndroid;
+    AudioSettings settings{};
+    settings.soundEnabled = true;
+    settings.volume = 192;
+    setupAudio(settings);
+    startAudio();
+    auto old = outputCallback;
+    if (!old || !audioStream->isStarted()) return 1;
+    settings.volume = 128;
+    updateAudioSettings(settings);
+    auto replacement = outputCallback;
+    if (!replacement || replacement == old) return 1;
+    old->disconnectForTest();
+    if (outputCallback != replacement || !audioStream->isStarted()) {
+        std::fprintf(stderr, "FAIL stale output callback replaced the active stream\n");
+        return 1;
+    }
+    pauseAudio();
+    replacement->disconnectForTest();
+    auto paused = outputCallback;
+    if (!paused || paused == replacement || audioStream->isStarted()) return 1;
+    startAudio();
+    if (!audioStream->isStarted()) return 1;
+    settings.soundEnabled = false;
+    updateAudioSettings(settings);
+    paused->disconnectForTest();
+    if (audioStream || outputCallback) return 1;
+    settings.soundEnabled = true;
+    updateAudioSettings(settings);
+    auto retired = outputCallback;
+    if (!retired || !audioStream->isStarted()) return 1;
+    cleanupAudio();
+    retired->disconnectForTest();
+    if (audioStream || outputCallback) return 1;
+    std::puts("PASS delayed output disconnect, current stream recovery, pause, disable and teardown");
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 2) return runScenario(argv[1]);
     if (runScenario("source-switch") || runScenario("new-session")) return 1;
-    return testWrapAndSilence();
+    return testWrapAndSilence() || testDelayedOutputDisconnect();
 }

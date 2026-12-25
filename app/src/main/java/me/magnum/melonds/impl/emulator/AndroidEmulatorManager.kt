@@ -109,13 +109,14 @@ class AndroidEmulatorManager(
             val fileRomProcessor = romFileProcessorFactory.getFileRomProcessorForDocument(fileRomDocument)
             val romUri = fileRomProcessor?.getRealRomUri(rom) ?: return@withContext RomLaunchResult.LaunchFailedRomNotSupported
 
-            setupEmulator(getRomEmulatorConfiguration(rom))
-
             val sram = try {
                 sramProvider.getSramForRom(rom)
             } catch (exception: SramLoadException) {
                 return@withContext RomLaunchResult.LaunchFailedSramProblem(exception)
             }
+
+            // A missing or unreadable save must fail before native audio, camera and core setup.
+            setupEmulator(getRomEmulatorConfiguration(rom))
 
             val gbaSlotRomConfig = rom.config.gbaSlotConfig
             val gbaSlotType = when (gbaSlotRomConfig) {

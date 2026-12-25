@@ -90,10 +90,17 @@ class NdsRomCache(private val context: Context, private val settingsRepository: 
             }
             val extractionLimit = declaredRomFileSize ?: maxCacheSize
 
+            // The archive lock serializes the only writer to extracted_roms. Existing
+            // entries cannot grow during this extraction. Recheck after each eviction
+            // and before publishing, without listing the directory for every 8 KiB.
+            val maxBytes = maxCacheSize.toBytes()
+            var available = maxBytes - calculateCacheSize(tempCachedFile).toBytes()
             tempCachedFile.outputStream().use { fileStream ->
                 val success = romExtractor.saveRomFile(
                     BoundedOutputStream(fileStream, extractionLimit.toBytes()) { projectedSize ->
-                        ensureCacheBudgetForTemp(projectedSize, tempCachedFile, maxCacheSize.toBytes())
+                        if (projectedSize > available) {
+                            available = ensureCacheBudgetForTemp(projectedSize, tempCachedFile, maxBytes)
+                        }
                     },
                 )
                 if (success) {
@@ -119,7 +126,11 @@ class NdsRomCache(private val context: Context, private val settingsRepository: 
 
     private fun calculateCacheSize(excludedFile: File? = null): SizeUnit {
         val romCacheDir = context.externalCacheDir?.let { File(it, ROMS_CACHE_DIR) }
-        val cacheSize = romCacheDir?.listFiles()
+        val files = romCacheDir?.listFiles()
+        if (excludedFile != null && (files == null || romCacheDir != excludedFile.parentFile)) {
+            throw IOException("Cannot verify the ROM cache budget")
+        }
+        val cacheSize = files
             ?.filterNot { it == excludedFile }
             ?.sumOf { file: File -> file.length() } ?: 0L
         return SizeUnit.Bytes(cacheSize)
@@ -135,7 +146,7 @@ class NdsRomCache(private val context: Context, private val settingsRepository: 
         }
     }
 
-    private fun ensureCacheBudgetForTemp(projectedTempSize: Long, tempFile: File, maxCacheBytes: Long) {
+    private fun ensureCacheBudgetForTemp(projectedTempSize: Long, tempFile: File, maxCacheBytes: Long): Long {
         val currentBytes = calculateCacheSize(tempFile).toBytes()
         if (currentBytes > maxCacheBytes - projectedTempSize) {
             freeCacheSpace(SizeUnit.Bytes(currentBytes - (maxCacheBytes - projectedTempSize)), tempFile)
@@ -145,6 +156,7 @@ class NdsRomCache(private val context: Context, private val settingsRepository: 
         if (remainingBytes > maxCacheBytes - projectedTempSize) {
             throw IOException("Unable to keep ROM extraction within the configured cache limit")
         }
+        return maxCacheBytes - remainingBytes
     }
 
     private fun freeCacheSpace(sizeToFree: SizeUnit, excludedFile: File? = null) {

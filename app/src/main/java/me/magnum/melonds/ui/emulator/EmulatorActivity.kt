@@ -37,6 +37,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
@@ -118,6 +119,23 @@ import me.magnum.melonds.utils.FileUtils
 import java.text.SimpleDateFormat
 import javax.inject.Inject
 
+// Only the live emulator session owns the lid. Never replay a hinge event
+// from a saved Bundle after process death. Keep no Activity or View references.
+internal class EmulatorControlsViewModel : ViewModel() {
+    val touch = MelonTouchHandler()
+    var softInputVisible = true
+
+    fun attach(panel: SoftInputPanel) {
+        panel.setSoftInputVisibility(softInputVisible)
+    }
+
+    fun toggleControls(main: SoftInputPanel, secondary: SoftInputPanel?) {
+        softInputVisible = !softInputVisible
+        attach(main)
+        secondary?.let(::attach)
+    }
+}
+
 @AndroidEntryPoint
 class EmulatorActivity : AppCompatActivity() {
     companion object {
@@ -126,7 +144,7 @@ class EmulatorActivity : AppCompatActivity() {
         const val KEY_URI = EmulatorLaunchContract.KEY_URI
         const val KEY_BOOT_FIRMWARE_CONSOLE = EmulatorLaunchContract.KEY_BOOT_FIRMWARE_CONSOLE
         const val KEY_BOOT_FIRMWARE_ONLY = EmulatorLaunchContract.KEY_BOOT_FIRMWARE_ONLY
-        private const val KEY_LID_CLOSED_BY_SCREEN_OFF = "lid_closed_by_screen_off"
+        private const val KEY_SOFT_INPUT_VISIBLE = "soft_input_visible"
 
         fun getRomEmulatorActivityIntent(context: Context, rom: Rom): Intent {
             return Intent(context, EmulatorActivity::class.java).apply {
@@ -227,8 +245,8 @@ class EmulatorActivity : AppCompatActivity() {
     private lateinit var frameRenderCoordinator: FrameRenderCoordinator
     private lateinit var choreographerFrameRenderer: ChoreographerFrameRenderer
     private lateinit var mainScreenRenderer: DSRenderer
-    private lateinit var melonTouchHandler: MelonTouchHandler
-    private var lidClosedByScreenOff = false
+    private val controls by viewModels<EmulatorControlsViewModel>()
+    private val melonTouchHandler get() = controls.touch
     // Declared as the concrete type (always an InputProcessor, see setupInputHandling) so clearPressedKeys() is reachable.
     private lateinit var nativeInputListener: InputProcessor
     private val frontendInputHandler = object : FrontendInputHandler() {
@@ -239,8 +257,7 @@ class EmulatorActivity : AppCompatActivity() {
             private set
 
         override fun onSoftInputTogglePressed() {
-            binding.viewLayoutControls.toggleSoftInputVisibility()
-            presentation?.layoutView?.toggleSoftInputVisibility()
+            controls.toggleControls(binding.viewLayoutControls, presentation?.layoutView)
         }
 
         override fun onPausePressed() {
@@ -354,9 +371,9 @@ class EmulatorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Restore the lid state across an Activity recreation, otherwise the lid stays closed until the
-        // user manually reopens it (the pending pause runnable is cancelled/rescheduled, not persisted).
-        lidClosedByScreenOff = savedInstanceState?.getBoolean(KEY_LID_CLOSED_BY_SCREEN_OFF) ?: false
+        savedInstanceState?.let {
+            controls.softInputVisible = it.getBoolean(KEY_SOFT_INPUT_VISIBLE, controls.softInputVisible)
+        }
         intent.data?.let { uriPermissionManager.tryPersistFilePermissions(it, Permission.READ) }
         handler = Handler(mainLooper)
         lifecycleOwnerProvider.setCurrentLifecycleOwner(this)
@@ -395,7 +412,6 @@ class EmulatorActivity : AppCompatActivity() {
         emulatorMotionManager = EmulatorMotionManager(this, lifecycleScope, connectedControllerManager)
         frameRenderCoordinator = FrameRenderCoordinator()
         choreographerFrameRenderer = ChoreographerFrameRendererFactory.createFrameRenderer(frameRenderCoordinator)
-        melonTouchHandler = MelonTouchHandler()
         mainScreenRenderer = DSRenderer(this)
         binding.surfaceMain.apply {
             setRenderer(mainScreenRenderer)
@@ -404,6 +420,7 @@ class EmulatorActivity : AppCompatActivity() {
         binding.textFps.visibility = View.INVISIBLE
         binding.viewLayoutControls.setLayoutComponentViewBuilderFactory(RuntimeLayoutComponentViewBuilderFactory())
         binding.viewLayoutControls.apply {
+            controls.attach(this)
             setFrontendInputHandler(frontendInputHandler)
             setSystemInputHandler(melonTouchHandler)
         }
@@ -751,6 +768,7 @@ class EmulatorActivity : AppCompatActivity() {
             ).apply {
                 layoutView.apply {
                     setLayoutComponentViewBuilderFactory(RuntimeLayoutComponentViewBuilderFactory())
+                    controls.attach(this)
                     setFrontendInputHandler(frontendInputHandler)
                     setSystemInputHandler(melonTouchHandler)
                     viewModel.runtimeLayout.value?.let {
@@ -810,6 +828,7 @@ class EmulatorActivity : AppCompatActivity() {
                 .setMessage(getString(R.string.message_stop_emulation))
                 .setPositiveButton(R.string.ok) { _, _ ->
                     lidClosePauseController.cancelPendingPause()
+                    melonTouchHandler.resetLidForNewSession()
                     setIntent(intent)
                     viewModel.relaunchWithNewArgs(launchArgs)
                 }
@@ -834,10 +853,7 @@ class EmulatorActivity : AppCompatActivity() {
         // Open the virtual lid only if the device actually went to sleep (not on app switch, etc). This must
         // not depend on activeOverlays: the lid can be closed while a dialog/overlay is showing, and it must
         // still reopen when the screen comes back on.
-        if (lidClosedByScreenOff) {
-            lidClosedByScreenOff = false
-            melonTouchHandler.setLidClosed(false)
-        }
+        melonTouchHandler.setScreenOff(false)
 
         if (!activeOverlays.hasActiveOverlays()) {
             disableScreenTimeOut()
@@ -1172,8 +1188,7 @@ class EmulatorActivity : AppCompatActivity() {
         }
 
         if (isScreenOff()) {
-            lidClosedByScreenOff = true
-            melonTouchHandler.setLidClosed(true)
+            if (viewModel.emulatorState.value.isRunning()) melonTouchHandler.setScreenOff(true)
             lidClosePauseController.schedulePause()
         } else { // App switch, etc.
             lidClosePauseController.pauseNow()
@@ -1192,7 +1207,7 @@ class EmulatorActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_LID_CLOSED_BY_SCREEN_OFF, lidClosedByScreenOff)
+        outState.putBoolean(KEY_SOFT_INPUT_VISIBLE, controls.softInputVisible)
     }
 
     override fun onStop() {

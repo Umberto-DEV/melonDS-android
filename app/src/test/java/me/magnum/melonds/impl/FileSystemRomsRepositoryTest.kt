@@ -167,6 +167,36 @@ class FileSystemRomsRepositoryTest {
         assertEquals(cached.copy(name = "Refreshed"), repository.getRoms().first().single())
     }
 
+    @Test fun unavailableTreeIsProbedOnceAndKeepsEveryCachedEntry() = runBlocking {
+        val games = (1..64).map { rom("$it.nds", "Title $it").copy(
+            config = RomConfig(customName = "Custom $it"), totalPlayTime = it.minutes) }
+        writeCache(*games.toTypedArray())
+        provider.volumeMounted = false
+        assertEquals(games, repository.getRoms().first())
+        dispatcher.awaitIdle()
+        assertEquals(2, provider.metadataQueryCount.get())
+        assertEquals(0, provider.openCount.get())
+        provider.volumeMounted = true
+        provider.add("1.nds", "Changed")
+        repository.rescanRoms()
+        dispatcher.awaitIdle()
+        assertEquals(games.first().copy(name = "Changed"), repository.getRoms().first().single { it.uri == games.first().uri })
+    }
+
+    @Test fun unchangedMetadataDoesNotRepublishTheCachedListForCustomSettings() = runBlocking {
+        val cached = rom("first.nds", "First").copy(config = RomConfig(customName = "Alias"),
+            totalPlayTime = 3.minutes, storageNameVersion = 0)
+        val other = rom("other.nds", "Other")
+        provider.add("first.nds", "First")
+        provider.add("other.nds", "Other")
+        writeCache(cached, other)
+        val initial = repository.getRoms().first()
+        dispatcher.awaitIdle()
+        assertEquals(listOf(cached, other), initial)
+        assertSame(initial, repository.getRoms().first())
+        assertEquals(2, provider.openCount.get())
+    }
+
     @Test fun confirmedDeletedCachedRomIsRemoved() = runBlocking {
         writeCache(rom("deleted.nds", "Deleted"))
         val snapshot = repository.getRoms().first()
