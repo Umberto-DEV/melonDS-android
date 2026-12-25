@@ -14,12 +14,18 @@ The [Oboe wrapper](https://github.com/google/oboe/blob/main/src/common/Stabilize
 previously added work to short callbacks. Check low-latency output and
 disconnect recovery separately on each audio route.
 
+UD also submits the display fence before returning to the producer and
+checks the wait result in both contexts. See the [EGL fence specification](https://registry.khronos.org/EGL/extensions/KHR/EGL_KHR_fence_sync.txt).
+Android builds map checkout paths to relative paths in native diagnostics.
+The candidate check rejects common home directory prefixes in packaged
+libraries and checks the public APK revision against the selected commit.
+
 | Official change | Integration in UD |
 | --- | --- |
 | Rafael Caetano, `6ab2186e` | Keep one unbuffered dispatch on touch down, plus existing cancellation and pointer handoff. Discard motion left over after replacing a handler. |
 | Rafael Caetano, `663bc688` | Remove the large heap request. Keep streamed cheat imports, bounded work and transaction rollback. |
 | Rafael Caetano, `577ed570` | Defer the notification prompt to background progress. Retain the single lifecycle observer and the existing import worker. |
-| Rafael Caetano, `aaf263d2` | Integrate search and row changes with UD selectors, location, pending edits and search cancellation. A folder match no longer returns every child. |
+| Rafael Caetano, `aaf263d2` | Integrate search and row changes with UD selectors, location, pending edits and search cancellation. The global toolbar matches folder names and their contents. Inside a folder, only matching entries and selector labels appear. |
 | Rafael Caetano, `909647ba` | Offer Compute on GLES 3.2. Retain software fallback after an initialization failure. |
 | NeytotheNey, `af6834c9`, merged by Rafael Caetano in [core PR 21](https://github.com/rafaelvcaetano/melonDS-android-lib/pull/21) | Use scalar atomic storage for bin counts, with matching prefix reads and unchanged buffer layout. Mali driver behavior requires hardware testing. |
 

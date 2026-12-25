@@ -1,7 +1,6 @@
 package me.magnum.melonds.impl.emulator
 
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -33,15 +32,37 @@ class RumbleEventConflatorTest {
     }
 
     @Test
-    fun `stalled consumer retains only the latest rumble state`() = runTest {
+    fun `stalled subscriber retains only the last pair`() = runTest {
         val conflator = RumbleEventConflator()
+        val observed = mutableListOf<EmulatorEvent>()
+        backgroundScope.launch { conflator.events.toList(observed) }
+        runCurrent()
 
         repeat(10_000) {
             conflator.emit(EmulatorEvent.RumbleStart(16))
             conflator.emit(EmulatorEvent.RumbleStop)
         }
         conflator.emit(EmulatorEvent.RumbleStart(32))
+        runCurrent()
 
-        assertEquals(EmulatorEvent.RumbleStart(32), conflator.events.first())
+        assertEquals(listOf(EmulatorEvent.RumbleStop, EmulatorEvent.RumbleStart(32)), observed)
+    }
+
+    @Test
+    fun `new session never replays previous game's start`() = runTest {
+        val conflator = RumbleEventConflator()
+        val first = backgroundScope.launch { conflator.events.collect {} }
+        runCurrent()
+        conflator.emit(EmulatorEvent.RumbleStart(16))
+        runCurrent()
+        first.cancel()
+        runCurrent()
+
+        val observed = mutableListOf<EmulatorEvent>()
+        backgroundScope.launch { conflator.events.toList(observed) }
+        runCurrent()
+        conflator.emit(EmulatorEvent.RumbleStart(32))
+        runCurrent()
+        assertEquals(listOf(EmulatorEvent.RumbleStart(32)), observed)
     }
 }

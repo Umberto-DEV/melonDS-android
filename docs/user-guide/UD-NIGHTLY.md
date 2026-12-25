@@ -9,17 +9,26 @@ a title leaves the file and save paths alone.
 When you hide the touch controls, they stay hidden if you reconnect a second
 display. If you closed the DS lid manually, waking the phone keeps it closed
 until you use the lid control again. Your button mappings stay in place.
+If you leave the game screen during a vibration, rumble stops. Returning
+to the game waits for a new vibration from the game.
 
-A folder name now matches the folder itself. Matching individual cheats and
-selector options still leads back to their folders. On Android 13 and later,
-the import dialog asks for notification access when you send progress to
-the background. You can keep watching the import in the app.
+Use the search field in the folder list to find a folder or jump to a
+matching cheat or selector option. The toolbar searches across all folders
+and includes the entries of any folder whose name matches. Open a folder
+first to search just its entries and options. Typing leaves selections
+unchanged. Tapping an individual cheat in toolbar results toggles it.
+
+On Android 13 and later, the import dialog asks for notification access
+when you send progress to the background if permission is still needed.
+You can keep watching the import in the app.
 
 On devices advertising OpenGL ES 3.2 you can select Compute under video
 settings. Start at 1×. If graphics look wrong, select Software again. Support
 for the API alone cannot establish that a specific GPU driver renders correctly.
 
-This guide describes the fork's changes relative to official Nightly app `c42995ca` and core `431ab4bd`. Release notes identify the exact source and APK that a download contains. Source changes are not a test result for an unbuilt APK.
+The [2.2 candidate](../current/UPSTREAM.md) integrates Android Nightly
+app `909647ba` and core `240e514e`. Check the release notes for the exact
+source and APK included in a download.
 
 The current public release is [UD Nightly 2.1.1/54](../current/RELEASE.md),
 including official app `27321156` and upstream RTC PR #1664. Resume
@@ -52,11 +61,16 @@ This is configuration support, not a new multiplayer implementation. Game compat
 
 ## Cheat search and import
 
-Search includes cheat names, folders and recognized selector options. Results retain their location so you can navigate to the matching entry. Search does not turn a cheat on.
+In toolbar search, press Back once to clear a nonempty query and again to
+close search. To jump to a cheat without toggling it, use the field in the
+folder list.
 
 For supported Action Replay code families, grouped selectors replace long lists of similar codes with a species, level or nature choice. Compatibility depends on the ROM revision and code set; a selector does not make arbitrary codes safe for another ROM.
 
-XML and DAT import have size and work limits. A failed, cancelled or invalid import preserves the previous cheat database; retries are supported. DAT support already existed upstream and is not a new format introduced by this fork.
+XML and DAT imports have size and work limits. Failed or cancelled imports
+roll back the replacement. A successful reimport replaces the imported
+entries and resets their selections. Keep your existing database when
+updating the app.
 
 [Search, selector and contributor details](../current/FEATURES.md) · [Database preservation and retry](../current/VALIDATION.md) · [Additional parser limits](../current/security/README.md)
 

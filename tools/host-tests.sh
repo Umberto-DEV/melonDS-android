@@ -6,7 +6,7 @@
 #
 # It then runs the core-dependent tests under tools/host-tests/jit/, which do link the
 # emulator core and so need it built for the host first (see tools/core-host-sanitize.sh).
-# Those are skipped, not failed, when the core cannot be built here.
+# A failed core refresh is an error. Unsupported JIT hosts may skip the group.
 #
 # Usage: tools/host-tests.sh
 # Exit code: 0 if every test built and passed, non-zero otherwise.
@@ -93,23 +93,25 @@ skip_core_tests() {
     echo "== Skipping the core-dependent tests: $1 =="
     TEST_NAMES+=("JitInvalidationTest" "SpuOutputLifetimeTest" "JitDifferentialTest")
     TEST_RESULTS+=("SKIPPED" "SKIPPED" "SKIPPED")
-    if [ "${REQUIRE_CORE_TESTS:-0}" = "1" ]; then
+    if [ "${REQUIRE_CORE_TESTS:-0}" = "1" ] || [ "${REQUIRE_JIT_DIFFERENTIAL:-0}" = "1" ]; then
         echo "Core tests are required in this environment." >&2
         OVERALL_STATUS=1
     fi
 }
 
 run_core_tests() {
-    if [ ! -f "$CORE_LIB" ]; then
-        echo "== Building the core for the host (tools/core-host-sanitize.sh) =="
-        if ! "$REPO_ROOT/tools/core-host-sanitize.sh"; then
-            skip_core_tests "the core failed to build for the host"
-            return
-        fi
+    # Presence alone says nothing about the revision. Let CMake refresh
+    # dependencies before the first link, even when both archives exist.
+    echo "== Refreshing the sanitized host core =="
+    if ! bash "$REPO_ROOT/tools/core-host-sanitize.sh"; then
+        skip_core_tests "the host core refresh failed"
+        OVERALL_STATUS=1
+        return
     fi
 
-    if [ ! -f "$CORE_LIB" ] || [ ! -f "$TEAKRA_LIB" ]; then
-        skip_core_tests "libcore.a or libteakra.a is missing under $CORE_BUILD_DIR"
+    if [ ! -s "$CORE_LIB" ] || [ ! -s "$TEAKRA_LIB" ]; then
+        skip_core_tests "missing or empty host archives after refresh"
+        OVERALL_STATUS=1
         return
     fi
 
@@ -145,9 +147,20 @@ run_core_tests() {
 
     if [ -z "${MELONDS_TEST_ROM:-}" ]; then
         echo "== Skipping JitDifferentialTest: MELONDS_TEST_ROM is not set =="
-        echo "   (point it at an .nds ROM; ROMs cannot live in the repository)"
+        if [ "${REQUIRE_JIT_DIFFERENTIAL:-0}" = "1" ]; then
+            echo "The JIT differential fixture is required." >&2
+            OVERALL_STATUS=1
+        fi
         TEST_NAMES+=("JitDifferentialTest")
         TEST_RESULTS+=("SKIPPED")
+        return
+    fi
+
+    if [[ ! -f "$MELONDS_TEST_ROM" || ! -r "$MELONDS_TEST_ROM" || ! -s "$MELONDS_TEST_ROM" ]]; then
+        echo "== Missing, unreadable or empty JIT fixture ==" >&2
+        TEST_NAMES+=("JitDifferentialTest")
+        TEST_RESULTS+=("FAIL")
+        OVERALL_STATUS=1
         return
     fi
 

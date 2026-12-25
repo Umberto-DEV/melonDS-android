@@ -9,8 +9,8 @@
  * every 60 frames rather than only at the end, so a divergence is caught while it is still
  * small enough to bisect.
  *
- * Needs a ROM, which cannot live in the repository: point MELONDS_TEST_ROM at one. Without it
- * the test skips (and passes). No BIOS is needed -- the core boots on FreeBIOS via direct
+ * The runner handles optional skips. A direct invocation needs a readable fixture
+ * in MELONDS_TEST_ROM. No BIOS is needed -- the core boots on FreeBIOS via direct
  * boot, which is what NDSArgs defaults to.
  */
 
@@ -55,9 +55,12 @@ static std::vector<u8> ReadWholeFile(const char* path)
     if (!file)
         return {};
 
-    fseek(file, 0, SEEK_END);
-    const long length = ftell(file);
-    fseek(file, 0, SEEK_SET);
+    const long length = fseek(file, 0, SEEK_END) == 0 ? ftell(file) : -1;
+    if (length <= 0 || fseek(file, 0, SEEK_SET) != 0)
+    {
+        fclose(file);
+        return {};
+    }
 
     std::vector<u8> data(static_cast<size_t>(length));
     if (fread(data.data(), 1, data.size(), file) != data.size())
@@ -112,18 +115,18 @@ int main()
     const char* romPath = getenv("MELONDS_TEST_ROM");
     if (!romPath || !*romPath)
     {
-        printf("SKIP: MELONDS_TEST_ROM is not set (point it at an .nds ROM to run this test)\n");
-        return 0;
+        fprintf(stderr, "FAIL: MELONDS_TEST_ROM is not set\n");
+        return 1;
     }
 
     const std::vector<u8> rom = ReadWholeFile(romPath);
     if (rom.empty())
     {
-        printf("SKIP: could not read the ROM at %s\n", romPath);
-        return 0;
+        fprintf(stderr, "FAIL: could not read the JIT fixture\n");
+        return 1;
     }
 
-    printf("ROM: %s (%zu bytes), %d frames per instance\n", romPath, rom.size(), TotalFrames);
+    printf("ROM: %zu bytes, %d frames per instance\n", rom.size(), TotalFrames);
 
     const RunResult withJit = Run(rom, true);
     const RunResult withInterpreter = Run(rom, false);

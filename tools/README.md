@@ -87,26 +87,33 @@ The [NAND/FatFs](host-tests/nand-fat/README.md) and
 core and also run as Android native executables. Their scope is narrower than
 whole-app ART or device validation.
 
-`tools/host-tests.sh` builds and runs every host-side test. Most need nothing but a C++
-compiler; the two under `tools/host-tests/jit/` link the emulator core, so the script builds
-it first via `tools/core-host-sanitize.sh` (and skips them, rather than failing, if it can't).
+Run the standard host suite on a supported JIT host with a generated fixture.
 
-`JitInvalidationTest` direct-boots a synthetic cartridge it assembles itself and proves that
-rewriting a literal drops the block that folded it, that invalidation is precise to 16 bytes
-instead of clearing the whole 512-byte range, and that a literal outside any code region (in
-the DTCM) is neither tracked nor folded. It always runs. `JitDifferentialTest` runs a real ROM
-for 600 frames with the JIT and again with the interpreter and compares framebuffer hashes
-every 60 frames; it needs `MELONDS_TEST_ROM=/path/to/rom.nds` and skips without it.
+```sh
+python3 tools/android-tests/renderer-fixture/generate.py
+REQUIRE_CORE_TESTS=1 REQUIRE_JIT_DIFFERENTIAL=1 \
+  MELONDS_TEST_ROM="$PWD/app/src/androidTest/assets/fallback-homebrew.nds" bash tools/host-tests.sh
+```
 
-    MELONDS_TEST_ROM=~/roms/game.nds tools/host-tests.sh
+The runner calls `tools/core-host-sanitize.sh` before linking the three tests in
+`host-tests/jit/`, including on a warm build. Set `CMAKE_BIN` to your CMake
+executable if needed. Failed refreshes or missing archives fail the suite.
+Use a fresh build directory after restoring sources with preserved timestamps.
+The standalone cart and cheat runners refresh the same core. Serialize these runs.
 
-On Apple Silicon these cover the ARM64 backend. CMake disables the JIT for x86_64 on
-macOS; the GitHub Actions native matrix additionally exercises Linux x86_64 and ARM64.
-CI sets `REQUIRE_CORE_TESTS=1`, so an unavailable core or JIT backend fails verification.
-The ROM-dependent differential test still requires a private ROM fixture and is separate
-from the always-run synthetic invalidation test. UBSan findings fail the host checks by
-default. Leak detection remains disabled in the core harness; DNS packet tests are a
-separate functional check and are not sanitizer-instrumented.
+- `JitInvalidationTest` uses its own synthetic cartridge to check 16-byte
+  invalidation and DTCM literal handling.
+- `SpuOutputLifetimeTest` checks live ASan allocations over 24 console lifetimes.
+- `JitDifferentialTest` compares both screens every 60 frames for 600 frames
+  per engine. An explicitly supplied but unreadable or empty fixture fails.
+
+CI requires a supported backend with `REQUIRE_CORE_TESTS=1`. Intel macOS lacks
+that backend. Without `MELONDS_TEST_ROM`, the differential test is reported as
+skipped. Require it separately with `REQUIRE_JIT_DIFFERENTIAL=1` for acceptance.
+Check the runner without a native build using
+`python3 -B -m unittest discover -s tools -p test_host_runner.py -v`.
+UBSan findings fail the host checks by default. Leak detection remains disabled
+in the core harness. DNS packet tests run separately without sanitizers.
 
 ## HWASan opt-in (debug builds)
 

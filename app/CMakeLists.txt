@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.4.1)
 
 project(melonDS-android-frontend)
 
+# C and C++ assertions in sibling core dependencies embed __FILE__ even
+# after stripping. Map the checkout root before adding any subdirectory.
+if(ANDROID AND CMAKE_C_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    get_filename_component(ud_checkout "${CMAKE_CURRENT_SOURCE_DIR}" DIRECTORY)
+    add_compile_options("-ffile-prefix-map=${ud_checkout}=.")
+endif()
+
 add_compile_definitions(MELONDS_GL_HEADER=<GLES3/gl32.h>)
 add_compile_definitions(EGL_EGLEXT_PROTOTYPES)
 

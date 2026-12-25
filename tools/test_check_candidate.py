@@ -250,3 +250,46 @@ class CommandTest(unittest.TestCase):
     def test_abbreviated_revision_rejected_before_accessing_any_tag(self):
         with self.assertRaisesRegex(ValueError, "exact commit SHA"):
             check.check_source(Path("."), APP[:8], CORE, TAG)
+
+
+class SignedPackagePrivacyTest(unittest.TestCase):
+    def test_native_paths_are_rejected_after_channel_validation(self):
+        for leak in (b"/Users/sample/checkout/test.c", b"/home/sample/test.cpp",
+                     rb"C:\Users\sample\app\foo.cc", b"C:/Users/sample/project/foo.cc"):
+            for channel in ("public", "private"):
+                with self.subTest(channel=channel, leak=leak):
+                    entries = {}
+                    for abi, width, machine in [("arm64-v8a", 2, 183), ("armeabi-v7a", 1, 40), ("x86_64", 2, 62)]:
+                        if channel == "public" or abi == "arm64-v8a":
+                            entries[f"lib/{abi}/libmelonDS-android-frontend.so"] = (
+                                b"\x7fELF" + bytes([width, 1]) + bytes(10) + bytes([3, 0, machine, 0]))
+                    entries["lib/arm64-v8a/libextra.so"] = b"\x00melonDS-android-lib/src/test.cpp\x00"
+                    check.check_abis(BytesIO(archive(entries)), channel)
+                    entries["lib/arm64-v8a/libextra.so"] += leak
+                    with self.assertRaisesRegex(ValueError, "build path") as error:
+                        check.check_abis(BytesIO(archive(entries)), channel)
+                    self.assertNotIn("sample", str(error.exception))
+
+    def test_failed_sdk_diagnostics_do_not_print_local_paths(self):
+        args = CommandTest.args + ["public"]
+        failure = subprocess.CalledProcessError(1, ["apksigner", "verify", "/Users/sample/ud.apk"])
+        with patch("sys.argv", args), patch.object(check, "check_source", return_value=("2.2", 55)), \
+                patch.object(subprocess, "check_output", side_effect=[BADGING, failure]), \
+                patch("sys.stderr", new_callable=StringIO) as errors, self.assertRaises(SystemExit):
+            check.main()
+        self.assertIn("apksigner", errors.getvalue())
+        self.assertNotIn("sample", errors.getvalue())
+
+    def test_public_candidate_needs_the_requested_app_revision(self):
+        files = {}
+        for abi, width, machine in [("arm64-v8a", 2, 183), ("armeabi-v7a", 1, 40), ("x86_64", 2, 62)]:
+            files[f"lib/{abi}/libmelonDS-android-frontend.so"] = (
+                b"\x7fELF" + bytes([width, 1]) + bytes(10) + bytes([3, 0, machine, 0]))
+        name = "META-INF/version-control-info.textproto"
+        good = f'  revision: "{APP}"\n'.encode()
+        for data in (b"", good.replace(APP.encode(), PRIOR.encode()), good * 2):
+            files[name] = data
+            with self.assertRaisesRegex(ValueError, "revision"):
+                check.check_abis(BytesIO(archive(files)), "public", APP)
+        files[name] = good
+        check.check_abis(BytesIO(archive(files)), "public", APP)

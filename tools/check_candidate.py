@@ -81,7 +81,7 @@ def check_manifest(badging, signer, channel, certificate, version, code):
         raise ValueError("Expected one signer matching the trusted SHA-256 certificate")
 
 
-def check_abis(apk, channel):
+def check_abis(apk, channel, revision=None):
     # ELF class and e_machine in each supported little-endian Android ABI.
     expected = {"arm64-v8a": (2, 183)}
     if channel == "public":
@@ -100,6 +100,19 @@ def check_abis(apk, channel):
             if (header[:6] != b"\x7fELF" + bytes([width, 1])
                     or header[16:20] != bytes([3, 0, machine, 0])):
                 raise ValueError(f"Unexpected frontend ELF header for {abi}")
+
+        # Stripping debug symbols does not remove __FILE__ in native diagnostics.
+        # Report neither the matched string nor the APK path.
+        for name in names:
+            if name.endswith(".so"):
+                data = archive.read(name)
+                if any(marker in data for marker in (b"/Users/", b"/home/", b"\\Users\\", b"/private/var/folders/")):
+                    raise ValueError("Embedded local build path in native library")
+        if channel == "public" and revision is not None:
+            metadata = "META-INF/version-control-info.textproto"
+            info = archive.read(metadata) if metadata in names else b""
+            if re.findall(rb'^\s*revision:\s*"([^"]+)"\s*$', info, re.M) != [revision.encode()]:
+                raise ValueError("Public APK revision mismatch")
 
 
 def sha256(stream):
@@ -183,10 +196,10 @@ def main():
     try:
         version, code = check_source(args.repo.resolve(), args.revision, args.core, args.previous_tag)
         apk = args.apk.resolve(strict=True)
-        badging = subprocess.check_output(["aapt", "dump", "badging", apk], text=True)
-        signer = subprocess.check_output(["apksigner", "verify", "--print-certs", apk], text=True)
+        badging = subprocess.check_output(["aapt", "dump", "badging", apk], text=True, stderr=subprocess.PIPE)
+        signer = subprocess.check_output(["apksigner", "verify", "--print-certs", apk], text=True, stderr=subprocess.PIPE)
         check_manifest(badging, signer, args.channel, args.certificate_sha256, version, code)
-        check_abis(apk, args.channel)
+        check_abis(apk, args.channel, args.revision)
         with apk.open("rb") as handle:
             apk_hash = sha256(handle)
         if args.package_to:
@@ -195,7 +208,11 @@ def main():
                                        release_date=args.release_date, verification_report=args.verification_report))
         if downloads:
             verify_downloads(downloads, apk_hash, apk.stat().st_size, version, args.revision, args.core)
-    except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+    except subprocess.CalledProcessError as exc:
+        parser.error(f"{Path(exc.cmd[0]).name} failed (exit {exc.returncode})")
+    except OSError as exc:
+        parser.error(f"Cannot access candidate inputs or tools ({type(exc).__name__})")
+    except (ValueError, zipfile.BadZipFile) as exc:
         parser.error(str(exc) or "Check the predecessor tag and commit ancestry")
     print(f"UD Nightly {version}/{code} {args.channel} APK SHA-256 {apk_hash}")
     print(f"App {args.revision} core {args.core} downloads {'checked' if downloads else 'not checked'}")

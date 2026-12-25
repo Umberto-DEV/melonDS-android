@@ -2,153 +2,108 @@ package me.magnum.melonds.ui.emulator.input
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.os.Vibrator
 import androidx.core.content.getSystemService
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import me.magnum.melonds.common.vibration.Api26VibratorDelegate
 import me.magnum.melonds.common.vibration.OldVibratorDelegate
 import me.magnum.melonds.common.vibration.VibratorDelegate
-import kotlin.time.Duration.Companion.milliseconds
+import me.magnum.melonds.ui.emulator.model.RumbleEvent
 
-class EmulatorRumbleManager(
-    context: Context,
-    coroutineScope: CoroutineScope,
-    private val connectedControllerManager: ConnectedControllerManager,
+internal class EmulatorRumbleManager<T : Any>(
+    private val controllers: Flow<List<T>>,
+    private val fallback: T?,
+    private val now: () -> Long,
+    private val delegate: (T) -> VibratorDelegate,
 ) {
+    companion object {
+        private const val SILENCE_MS = 50L
 
-    private val vibrationMixer = RumbleEventMixer(coroutineScope)
-    private var currentVibrator: VibratorDelegate? = null
-
-    init {
-        val deviceVibrator = context.getSystemService<Vibrator>()
-
-        coroutineScope.launch {
-            connectedControllerManager.managedControllers.collect { devices ->
-                val vibrators = devices.mapNotNull { device ->
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        device.vibratorManager.defaultVibrator.takeIf { it.hasVibrator() }
+        fun create(context: Context, manager: ConnectedControllerManager): EmulatorRumbleManager<Vibrator> {
+            val motors = manager.managedControllers.map { devices ->
+                devices.mapNotNull { device ->
+                    val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        device.vibratorManager.defaultVibrator
                     } else {
-                        device.vibrator.takeIf { it.hasVibrator() }
+                        device.vibrator
+                    }
+                    vibrator.takeIf { it.hasVibrator() }
+                }
+            }
+            val fallback = context.getSystemService<Vibrator>()?.takeIf { it.hasVibrator() }
+            return EmulatorRumbleManager(motors, fallback, SystemClock::uptimeMillis) { vibrator ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Api26VibratorDelegate(vibrator)
+                } else {
+                    OldVibratorDelegate(vibrator)
+                }
+            }
+        }
+    }
+
+    // One main-thread collection per RESUMED interval. Keep the handle that started
+    // each repeating effect so that only departing motors receive a cancellation.
+    suspend fun run(events: Flow<RumbleEvent>) = coroutineScope {
+        val active = mutableMapOf<T, VibratorDelegate>()
+        var targets = emptySet<T>()
+        var deadline = 0L
+        var timer: Job? = null
+
+        fun drive(requested: Set<T>) {
+            val iterator = active.iterator()
+            while (iterator.hasNext()) {
+                val (motor, output) = iterator.next()
+                if (motor !in requested) {
+                    output.stopVibrating()
+                    iterator.remove()
+                }
+            }
+            for (motor in requested) {
+                if (motor !in active) {
+                    val output = delegate(motor)
+                    active[motor] = output
+                    output.startVibrating()
+                }
+            }
+        }
+
+        val tracking = launch(start = CoroutineStart.UNDISPATCHED) {
+            controllers.collect { motors ->
+                targets = motors.toSet().ifEmpty { setOfNotNull(fallback) }
+                drive(if (now() < deadline) targets else emptySet())
+            }
+        }
+
+        try {
+            events.collect { event ->
+                val time = now()
+                // The Pak sends Stop/Start pairs on changes. Silence ends a burst.
+                if (event !is RumbleEvent.RumbleStart && time >= deadline) return@collect
+                deadline = time + SILENCE_MS
+                if (timer == null) {
+                    timer = launch {
+                        var remaining = deadline - now()
+                        while (remaining > 0) {
+                            delay(remaining)
+                            remaining = deadline - now()
+                        }
+                        drive(emptySet())
+                        timer = null
                     }
                 }
-
-                currentVibrator?.stopVibrating()
-                currentVibrator = if (vibrators.isEmpty()) {
-                    deviceVibrator?.let { buildSingleVibratorDelegate(it) }
-                } else {
-                    buildCompositeVibratorDelegate(vibrators)
-                }
+                drive(targets)
             }
-        }
-
-        coroutineScope.launch {
-            vibrationMixer.vibratorState.collect {
-                if (it) {
-                    currentVibrator?.startVibrating()
-                } else {
-                    currentVibrator?.stopVibrating()
-                }
-            }
-        }
-    }
-
-    fun startRumbling() {
-        vibrationMixer.onRumbleStart()
-    }
-
-    fun stopRumbling() {
-        vibrationMixer.onRumbleStop()
-    }
-
-    private fun buildSingleVibratorDelegate(vibrator: Vibrator): VibratorDelegate {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Api26VibratorDelegate(vibrator)
-        } else {
-            OldVibratorDelegate(vibrator)
-        }
-    }
-
-    private fun buildCompositeVibratorDelegate(vibrators: List<Vibrator>): VibratorDelegate {
-        val delegates = vibrators.map {
-            buildSingleVibratorDelegate(it)
-        }
-        return CompositeVibratorDelegate(delegates)
-    }
-
-    /**
-     * The DS Rumble Pak works weirdly. Rumble is triggered by changing a value in the pak's "memory". To create a continuous rumble effect, this value is changed every frame.
-     * This means that there's no event to trigger a rumble stop. Rumbling is stopped by simply not changing the value anymore. This means that melonDS cannot accurately track
-     * when the rumble starts and stops, firing stop and start events every frame the value is changed. If we were to start and stop the vibrator using these events, it would
-     * do so every frame, creating an inconsistent feeling.
-     *
-     * The [me.magnum.melonds.ui.emulator.input.EmulatorRumbleManager.RumbleEventMixer] attempts to create a smooth rumble feeling by receiving the emulator events and
-     * updating the [vibratorState] when an actual change is detected. The rumble "on" state is detected immediately, but the rumble "stop" events occur after 50ms have passed
-     * without receiving any event.
-     */
-    @OptIn(FlowPreview::class)
-    private class RumbleEventMixer(coroutineScope: CoroutineScope) {
-
-        private val _vibratorState = MutableStateFlow(false)
-        val vibratorState = _vibratorState.asStateFlow()
-
-        private val _rumbleEvents = MutableSharedFlow<Boolean>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-
-        init {
-            coroutineScope.launch {
-                // Fire turn-on event immediately
-                val turnOnFlow = _rumbleEvents.filter { it }
-                // Fire turn-off event if no rumble events are received within 50ms
-                val turnOffFlow = _rumbleEvents.debounce(50.milliseconds).map { false }
-
-                merge(turnOnFlow, turnOffFlow).collect(_vibratorState)
-            }
-        }
-
-        fun onRumbleStart() {
-            _rumbleEvents.tryEmit(true)
-        }
-
-        fun onRumbleStop() {
-            _rumbleEvents.tryEmit(false)
-        }
-    }
-
-    private class CompositeVibratorDelegate(private val delegates: List<VibratorDelegate>) : VibratorDelegate {
-
-        override fun supportsVibration(): Boolean {
-            return delegates.any { it.supportsVibration() }
-        }
-
-        override fun supportsVibrationAmplitude(): Boolean {
-            return delegates.all { it.supportsVibrationAmplitude() }
-        }
-
-        override fun vibrate(duration: Int, amplitude: Int) {
-            delegates.forEach {
-                it.vibrate(duration, amplitude)
-            }
-        }
-
-        override fun startVibrating() {
-            delegates.forEach {
-                it.startVibrating()
-            }
-        }
-
-        override fun stopVibrating() {
-            delegates.forEach {
-                it.stopVibrating()
-            }
+        } finally {
+            tracking.cancel()
+            timer?.cancel()
+            drive(emptySet())
         }
     }
 }

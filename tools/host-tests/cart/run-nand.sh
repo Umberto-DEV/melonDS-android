@@ -8,6 +8,7 @@ case "$(uname -m)" in
     x86_64) arch=-DARCHITECTURE_x86_64=1 ;;
     *) echo "Unsupported architecture" >&2; exit 2 ;;
 esac
+bash "$repo/tools/core-host-sanitize.sh"
 "${CXX:-clang++}" -std=c++17 -O1 -gline-tables-only \
     -fsanitize=address,undefined -fno-sanitize=alignment -fno-sanitize-recover=all \
     -DJIT_ENABLED "$arch" -I"$repo/melonDS-android-lib/src" \

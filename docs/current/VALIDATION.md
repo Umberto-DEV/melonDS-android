@@ -2,6 +2,14 @@
 
 ## UD Nightly 2.2/55 candidate checks
 
+Run `EmulatorRumbleManagerTest` and `RumbleEventConflatorTest` for pause,
+resume, controller changes and late pulses. On devices with two displays,
+disconnect one display, pause with both hidden, then resume on one display.
+Repeat with a controller attached during rumble. Check for stale frames,
+a motor that stays active or a new vibration without input from the game.
+Test drivers with and without EGL_KHR_wait_sync. Check for timeouts before
+drawing conclusions about frame pacing.
+
 The [package check](../../tools/README.md#candidate-check) records version,
 gitlink, certificate, manifest, ABI and download consistency. The bundle records
 the tested revision and distinguishes local runtime evidence from packaging checks.
@@ -38,6 +46,39 @@ the tested revision and distinguishes local runtime evidence from packaging chec
   fallback test. Require two complete color cycles and unchanged preferences.
   An unsupported context exercises fallback only. Validate native GLES 3.2,
   simultaneous physical displays and sustained performance separately.
+
+### Counting Android tests for 2.2/55
+
+Keep the raw `am instrument -w -r` output for each invocation with the app
+and test APK digests, guest API, ABI, page size and runner arguments.
+For this source revision the default run reports 68 tests, including seven
+assumptions. Require 61 passes and exactly those seven identities. Review any
+change in the test inventory before adjusting the expected count.
+
+```sh
+python3 -B tools/check_instrumentation.py default.txt
+python3 -B tools/check_instrumentation.py prompt.txt --case prompt
+python3 -B -m unittest discover -s tools -p test_instrumentation.py -v
+```
+
+Check each isolated log with its own `--case`. A selected assumption fails
+the check. The transcript alone cannot attest the installed APK or the flags.
+
+| Case | Runner extras on a disposable guest | Evidence |
+| --- | --- | --- |
+| `prompt` | `dedicatedPromptAvd=true`, API 33+, before granting notifications | Request and denial |
+| `work` | `realWorkManager=true`, fresh process | Cancellation and retry |
+| `large` | `largeImport=true` | Streaming and rollback |
+| `frontend` | `frontendLaunch=true dedicatedFixtureAvd=true` | Cold and warm caller identity |
+| `rows` | `rowCapture=LABEL` | Visual review at each font scale |
+| `capture` | `captureUi=true` | Visual review of cheat search and selectors |
+| `gles` | `realGlesFallback=true dedicatedFixtureAvd=true rendererRequest=compute rendererScale=1` | Fallback on GLES 3.0/3.1 |
+
+Use a separate `-e KEY VALUE` for each extra. Repeat GLES with software,
+opengl and compute at 1× and 3×. Count captures separately from correctness
+checks. A successful default run does not cover these seven cases.
+
+## Historical refinement results
 
 The historical refinement results below belong to app
 `89053f0fd96ef2bc616849deb15900e1d6b09f43` and core

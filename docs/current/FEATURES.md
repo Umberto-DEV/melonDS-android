@@ -9,6 +9,14 @@ Control visibility follows the session across both displays. Screen sleep
 and the manual DS lid control are tracked separately. Releasing a combination
 also releases its modifier when the physical key comes up. A held key and a
 joystick axis mapped to the same button can release independently.
+Rumble stops when the activity pauses. Connecting a controller during a
+burst transfers feedback to the available motors. Resuming waits for a new
+event.
+
+The render and display contexts each submit a fence after using a frame.
+Drivers without a working server wait use a bounded client wait. If it
+times out, the display keeps its last image and the producer uses fresh
+storage before writing to a busy texture. The queue size stays the same.
 
 The library keeps cached entries while a document tree is unreachable.
 An unchanged scan result no longer republishes the whole list. Archive

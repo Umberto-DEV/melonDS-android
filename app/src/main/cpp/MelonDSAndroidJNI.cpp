@@ -1,5 +1,6 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#include "renderer/FrameSync.h"
 #include <jni.h>
 #include <string>
 #include <sstream>
@@ -289,6 +290,12 @@ Java_me_magnum_melonds_MelonEmulator_presentFrame(JNIEnv* env, jobject thiz, jlo
     Frame* presentationFrame = MelonDSAndroid::getPresentationFrame(deadlineTime);
     EGLDisplay currentDisplay = eglGetCurrentDisplay();
 
+    // A null render fence means the producer completed synchronously.
+    // On failure leave the previous return fence intact, including on repeats.
+    if (presentationFrame && presentationFrame->renderFence &&
+        !FrameSync::wait(currentDisplay, presentationFrame->renderFence))
+        return;
+
     if (presentationFrame != nullptr && presentationFrame->presentFence)
     {
         eglDestroySyncKHR(currentDisplay, presentationFrame->presentFence);
@@ -297,10 +304,14 @@ Java_me_magnum_melonds_MelonEmulator_presentFrame(JNIEnv* env, jobject thiz, jlo
 
     if (presentationFrame != nullptr)
     {
-        eglWaitSyncKHR(currentDisplay, presentationFrame->renderFence, 0);
         env->CallVoidMethod(renderFrameCallback, renderFrameMethodId, true, (jint) presentationFrame->frameTexture);
         EGLSyncKHR presentFence = eglCreateSyncKHR(currentDisplay, EGL_SYNC_FENCE_KHR, nullptr);
+        // Surface swaps and native buffer flushes precede this fence. Submit it
+        // here even if no surface drew and no further presentation is requested.
+        glFlush();
         presentationFrame->presentFence = presentFence;
+        if (presentFence == EGL_NO_SYNC_KHR)
+            glFinish();
     }
     else
     {

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#include "renderer/FrameSync.h"
 #include <filesystem>
 #include <new>
 #include <GLES3/gl3.h>
@@ -379,7 +380,17 @@ u32 MelonInstance::runFrame()
     // Ensure presentation is finished
     if (renderFrame->presentFence)
     {
-        eglWaitSyncKHR(currentDisplay, renderFrame->presentFence, 0);
+        if (!FrameSync::wait(currentDisplay, renderFrame->presentFence))
+        {
+            // Do not write to storage the display may still be sampling.
+            // GL retains referenced objects. validateRenderFrame allocates a
+            // fresh texture for this same slot, without skipping a DS frame.
+            glDeleteTextures(1, &renderFrame->frameTexture);
+            renderFrame->frameTexture = 0;
+            renderFrame->width = renderFrame->height = 0;
+        }
+        eglDestroySyncKHR(currentDisplay, renderFrame->presentFence);
+        renderFrame->presentFence = EGL_NO_SYNC_KHR;
     }
 
     // Validate frame after ensuring that the frame has finished presenting
@@ -429,7 +440,10 @@ u32 MelonInstance::runFrame()
     if (!isSleeping) [[likely]]
     {
         renderFrame->renderFence = eglCreateSyncKHR(currentDisplay, EGL_SYNC_FENCE_KHR, nullptr);
-        glFlush();
+        if (renderFrame->renderFence == EGL_NO_SYNC_KHR)
+            glFinish();
+        else
+            glFlush();
         frameQueue.pushRenderedFrame(renderFrame);
     }
     else

@@ -99,7 +99,6 @@ import me.magnum.melonds.ui.emulator.model.LaunchArgs
 import me.magnum.melonds.ui.emulator.model.PauseMenu
 import me.magnum.melonds.ui.emulator.model.RAEventUi
 import me.magnum.melonds.ui.emulator.model.RewindWindowState
-import me.magnum.melonds.ui.emulator.model.RumbleEvent
 import me.magnum.melonds.ui.emulator.model.RuntimeInputLayoutConfiguration
 import me.magnum.melonds.ui.emulator.model.ToastEvent
 import me.magnum.melonds.ui.emulator.render.ChoreographerFrameRenderer
@@ -240,7 +239,6 @@ class EmulatorActivity : AppCompatActivity() {
 
     private val connectedControllerManager = ConnectedControllerManager()
     private lateinit var emulatorLaunchValidatorDelegate: EmulatorLaunchValidatorDelegate
-    private lateinit var emulatorRumbleManager: EmulatorRumbleManager
     private lateinit var emulatorMotionManager: EmulatorMotionManager
     private lateinit var frameRenderCoordinator: FrameRenderCoordinator
     private lateinit var choreographerFrameRenderer: ChoreographerFrameRenderer
@@ -408,7 +406,6 @@ class EmulatorActivity : AppCompatActivity() {
                 finish()
             }
         })
-        emulatorRumbleManager = EmulatorRumbleManager(this, lifecycleScope, connectedControllerManager)
         emulatorMotionManager = EmulatorMotionManager(this, lifecycleScope, connectedControllerManager)
         frameRenderCoordinator = FrameRenderCoordinator()
         choreographerFrameRenderer = ChoreographerFrameRendererFactory.createFrameRenderer(frameRenderCoordinator)
@@ -642,13 +639,9 @@ class EmulatorActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.rumbleEvent.collect {
-                    when (it) {
-                        is RumbleEvent.RumbleStart -> emulatorRumbleManager.startRumbling()
-                        RumbleEvent.RumbleStop -> emulatorRumbleManager.stopRumbling()
-                    }
-                }
+            val rumble = EmulatorRumbleManager.create(this@EmulatorActivity, connectedControllerManager)
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                rumble.run(viewModel.rumbleEvent)
             }
         }
         lifecycleScope.launch {

@@ -37,8 +37,9 @@ import me.magnum.melonds.ui.emulator.rewind.model.RewindWindow
 
 internal class RumbleEventConflator {
     private val latest = MutableSharedFlow<EmulatorEvent>(
-        replay = 1,
-        extraBufferCapacity = 1,
+        // Keep a Stop/Start pair for a slow collector, but never replay across ROM sessions.
+        replay = 0,
+        extraBufferCapacity = 2,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     val events: Flow<EmulatorEvent> = latest.asSharedFlow()
