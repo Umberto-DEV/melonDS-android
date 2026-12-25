@@ -8,7 +8,12 @@ and the [Android core at 240e514e](https://github.com/rafaelvcaetano/melonDS-and
 UD merges both histories with app `aadd80ad` and core `83d443c5`.
 The merged core at `71a1adf4` is followed by UD core
 `485ef16249bdc7f05ca13f35bccae422c1d8f22c`, which frees the SPU output
-buffer on destruction. The app uses Oboe's shared callback ownership directly
+buffer on destruction. Core `18a82444f447fc484a2bf1a6748365305518038b`
+sets Android JIT shared memory size once at creation. Both the [NDK API](https://developer.android.com/ndk/reference/group/memory)
+and the legacy ashmem path already specify the size. It reserves ftruncate
+for POSIX shared memory and reports errors from creation and mapping.
+
+The app uses Oboe's shared callback ownership directly
 and sets the existing clock correction once before emulation starts.
 The [Oboe wrapper](https://github.com/google/oboe/blob/main/src/common/StabilizedCallback.cpp)
 previously added work to short callbacks. Check low-latency output and

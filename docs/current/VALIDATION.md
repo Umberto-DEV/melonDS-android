@@ -21,6 +21,10 @@ the tested revision and distinguishes local runtime evidence from packaging chec
   `SpuOutputLifetimeTest` compares live allocations after warmup and 24
   console lifetimes at 48 kHz. A 4 KiB allowance excludes small runtime
   changes. This isolates an output buffer leak from total process memory.
+  On both 4 KiB and 16 KiB Android guests, run `JitInvalidationTest` and
+  inspect the process logs after launching the renderer fixture. Check for
+  shared memory creation, sizing and mapping errors as well as a passing
+  test. The old redundant ftruncate could fail even when the mapping worked.
   Run `tools/host-tests/microphone/lifecycle/run.sh` for delayed disconnects
   and stop, resume and shutdown policy.
 - Run `LibraryIdentityTest`, the shared touchscreen contract and the cheat search
