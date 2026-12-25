@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.ProvideTextStyle
@@ -337,8 +338,12 @@ fun CheatsScreen(
             }
             composable<CheatsNavigation.Search> { backStackEntry ->
                 val searchRoute = backStackEntry.toRoute<CheatsNavigation.Search>()
-                val searchResultsFlow = remember(searchQuery, searchRoute.folderName, searchRoute.folderId) {
-                    viewModel.searchCheats(searchQuery, searchRoute.folderName, searchRoute.folderId)
+                val searchResultsFlow = remember(viewModel, searchRoute.folderName, searchRoute.folderId) {
+                    viewModel.searchCheats(
+                        snapshotFlow { searchFieldValue.text },
+                        searchRoute.folderName,
+                        searchRoute.folderId,
+                    )
                 }
                 val searchResults by searchResultsFlow.collectAsStateWithLifecycle(CheatsScreenUiState.Loading())
 

@@ -127,8 +127,8 @@ class CheatsViewModel @Inject constructor(
             .shareIn(viewModelScope, started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 1000L), replay = 1)
     }
 
-    fun searchCheats(query: String, folderName: String?, folderId: Long? = null): Flow<CheatsScreenUiState<List<CheatSearchRow.Match>>> =
-        searchIndex.map { state ->
+    fun searchCheats(queries: Flow<String>, folderName: String?, folderId: Long? = null): Flow<CheatsScreenUiState<List<CheatSearchRow.Match>>> =
+        searchIndex.combine(queries) { state, query ->
             when (state) {
                 is CheatsScreenUiState.Loading -> CheatsScreenUiState.Loading()
                 is CheatsScreenUiState.Ready -> CheatsScreenUiState.Ready(state.data.searchCheats(query, folderName, folderId))

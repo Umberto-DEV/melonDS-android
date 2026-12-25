@@ -37,7 +37,8 @@ class CheatSearchIndex private constructor(
         return entries.asSequence()
             .filter { (folder, _) -> if (folderId != null) folder.id == folderId else folderName == null || folder.name == folderName }
             .flatMap { (folder, matches) ->
-                val folderMatches = folder.name.contains(needle, ignoreCase = true)
+                val folderMatches = folderId == null && folderName == null &&
+                    folder.name.contains(needle, ignoreCase = true)
                 matches.asSequence().filter { needle.isEmpty() || folderMatches || it.label.contains(needle, ignoreCase = true) }
             }.toList()
     }

@@ -73,6 +73,9 @@ class CheatSearchIndexTest {
         assertEquals(listOf(1L, 2L, 3L), index.searchCheats(" inventory ", null, null).map { it.cheat!!.id })
         assertEquals(listOf(3L), index.searchCheats("money", "Inventory", 2).map { it.cheat!!.id })
         assertEquals(2, index.searchCheats("", "Inventory", 1).size)
+        assertTrue(index.searchCheats("inventory", "Inventory", 2).isEmpty())
+        assertTrue(index.searchCheats("inventory", "Inventory", null).isEmpty())
+        assertTrue(index.searchCheats("money", "Inventory", 99).isEmpty())
         assertTrue(index.searchCheats("unknown", null, null).isEmpty())
     }
 
