@@ -31,7 +31,6 @@ import me.magnum.melonds.R
 import me.magnum.melonds.domain.model.RomIconFiltering
 import me.magnum.melonds.domain.model.rom.Rom
 import me.magnum.melonds.domain.model.rom.config.RomConfig
-import me.magnum.melonds.ui.common.component.text.CaptionText
 import me.magnum.melonds.ui.romlist.RomIcon
 import me.magnum.melonds.ui.theme.MelonTheme
 
@@ -124,17 +123,18 @@ internal fun RomItemContent(
                     )
                 }
                 Text(
-                    text = rom.config.customName ?: rom.name,
+                    text = rom.config.customName?.takeIf { it.isNotBlank() } ?: rom.name,
                     style = MaterialTheme.typography.body1.copy(fontSize = 18.sp),
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
+                    maxLines = if (rom.config.customName.isNullOrBlank()) 1 else 2,
                 )
             }
-            CaptionText(
+            Text(
                 text = rom.fileName,
+                color = MaterialTheme.colors.onSurface.copy(alpha = 0.76f),
                 style = MaterialTheme.typography.body2,
                 maxLines = 1,
-                overflow = TextOverflow.StartEllipsis,
+                overflow = TextOverflow.MiddleEllipsis,
             )
         }
     }

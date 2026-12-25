@@ -19,5 +19,15 @@
             android:name="me.magnum.melonds.common.BiosGuidedSetupTestProvider$GrantReceiver"
             android:exported="true"
             android:process=":bios_guided_fixture" />
+        <provider
+            android:name="me.magnum.melonds.ui.emulator.FrontendAliasProvider"
+            android:authorities="${applicationId}.frontend-fixture"
+            android:exported="false"
+            android:grantUriPermissions="true"
+            android:process=":bios_guided_fixture" />
+        <receiver
+            android:name="me.magnum.melonds.ui.emulator.FrontendAliasProvider$GrantReceiver"
+            android:exported="true"
+            android:process=":bios_guided_fixture" />
     </application>
 </manifest>

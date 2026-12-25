@@ -1,4 +1,12 @@
-# Current release: UD Nightly 2.1.1/54
+# UD Nightly 2.2/55 source candidate
+
+This candidate uses version name `2.2-UD GH (NIGHTLY)` on the GitHub release
+channel. See [integration and provenance](UPSTREAM.md), [source instructions](../user-guide/SOURCE-PATCHES.md)
+and [verification](VALIDATION.md). A local bundle records its exact app commit,
+pinned core, APK and sources in `BUILD-MANIFEST.json`. The published release
+below remains available while the candidate is tested.
+
+## Published release UD Nightly 2.1.1/54
 
 [Download the APK or complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1).
 This is an independent fork of the official Android Nightly. Its visible release

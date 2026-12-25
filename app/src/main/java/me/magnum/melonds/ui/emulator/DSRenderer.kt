@@ -21,7 +21,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
 
-class DSRenderer(private val context: Context) : EmulatorRenderer {
+class DSRenderer(private val context: Context) : EmulatorRenderer() {
 
     private val configurationLock = Any()
     private var rendererConfiguration: RuntimeRendererConfiguration? = null
@@ -104,7 +104,13 @@ class DSRenderer(private val context: Context) : EmulatorRenderer {
         return 1f - y / height * 2f
     }
 
-    override fun onSurfaceCreated() {
+    override fun createGlResources() {
+        screenShader = null // The old handle belongs to the previous context.
+        synchronized(backgroundLock) {
+            mustLoadBackground = true
+            isBackgroundLoaded = false
+            isBackgroundPositionDirty = true
+        }
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
@@ -340,10 +346,9 @@ class DSRenderer(private val context: Context) : EmulatorRenderer {
 
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, backgroundTexture)
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
-            bitmap.recycle()
-
             backgroundWidth = bitmap.width
             backgroundHeight = bitmap.height
+            bitmap.recycle()
 
             isBackgroundLoaded = true
             isBackgroundPositionDirty = true

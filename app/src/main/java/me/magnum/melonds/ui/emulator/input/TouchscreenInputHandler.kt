@@ -14,6 +14,8 @@ class TouchscreenInputHandler(inputListener: IInputListener) : BaseInputHandler(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, event: MotionEvent): Boolean {
+        // A replacement handler may receive the tail of a gesture from the old display.
+        if (!isStylusDown && event.actionMasked != MotionEvent.ACTION_DOWN) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 // Avoids per-frame batching of ACTION_MOVE while dragging. The MotionEvent overload

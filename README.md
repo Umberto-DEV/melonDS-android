@@ -1,5 +1,12 @@
 # melonDS Android UD Nightly
 
+**UD Nightly 2.2/55 is a source candidate.** It integrates the official
+[Android app](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
+and its [Android core](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072).
+Custom library names can wrap, the full filename is selectable in game details,
+and each screen waits for its own new dimensions after recreation.
+See [changes and limitations](docs/current/UPSTREAM.md).
+
 UD Nightly is a fork of [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android), the Android port of the [melonDS](https://melonds.kuribo64.net/) Nintendo DS and DSi emulator. It adds easier setup and controls, and includes fixes for saves, imports, Android lifecycle handling and the native core.
 
 [Downloads and release notes](https://github.com/Umberto-DEV/melonDS-android/releases) · [Feature and update guide](docs/user-guide/UD-NIGHTLY.md) · [Android core fork](https://github.com/Umberto-DEV/melonDS-android-lib)

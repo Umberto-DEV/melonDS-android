@@ -1,7 +1,6 @@
 package me.magnum.melonds.ui.emulator.render
 
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Message
@@ -11,9 +10,19 @@ import me.magnum.melonds.domain.model.render.PresentFrameWrapper
 import me.magnum.melonds.domain.model.render.RenderStrategy
 import me.magnum.melonds.ui.emulator.EmulatorSurfaceView
 
-class FrameRenderCoordinator {
+// Pooled messages have two primitive arguments. Preserve the full deadline without a Bundle.
+internal fun Handler.obtainFrameMessage(what: Int, deadlineNanos: Long?): Message {
+    val deadline = deadlineNanos ?: 0L
+    return obtainMessage(what, (deadline ushr 32).toInt(), deadline.toInt())
+}
 
-    private val glContext: GlContext
+internal fun Message.frameDeadlineNanos(): Long =
+    (arg1.toLong() shl 32) or (arg2.toLong() and 0xffffffffL)
+
+class FrameRenderCoordinator internal constructor(private val glContext: GlContext) {
+
+    constructor() : this(GlContext(MelonDSAndroidInterface.getEmulatorGlContext()))
+
     private val frontBufferSupported = FrontBufferCapability.isFrontBufferSupported()
     @Volatile private var currentRenderStrategy: RenderStrategy = computeEffectiveRenderStrategy(RenderStrategy.BACK_BUFFER_RENDERING)
 
@@ -24,7 +33,6 @@ class FrameRenderCoordinator {
     private val surfacesPendingRemoval = mutableListOf<EmulatorSurfaceView>()
 
     init {
-        glContext = GlContext(MelonDSAndroidInterface.getEmulatorGlContext())
         frameRenderThread.start()
     }
 
@@ -80,7 +88,7 @@ class FrameRenderCoordinator {
 
     private inner class FrameRenderThread : HandlerThread("FrameRenderThread") {
 
-        private var handler: Handler? = null
+        @Volatile private var handler: Handler? = null
         @Volatile private var running = true
         private val renderStatistics = RenderStatistics()
 
@@ -102,13 +110,34 @@ class FrameRenderCoordinator {
             }
         }
 
+        override fun run() {
+            try {
+                super.run()
+            } finally {
+                // A stop can race onLooperPrepared, before any message can be posted.
+                handler = null
+                try {
+                    synchronized(surfacesLock) {
+                        managedSurfaces.forEach { it.stop(glContext) }
+                        surfacesPendingRemoval.forEach { it.stop(glContext) }
+                        managedSurfaces.clear()
+                        surfacesPendingRemoval.clear()
+                    }
+                } finally {
+                    glContext.release()
+                    glContext.destroy()
+                }
+            }
+        }
+
         override fun onLooperPrepared() {
+            // JNI waits on the render fence before the first surface callback.
+            glContext.useWithoutSurface()
             handler = object : Handler(looper) {
                 override fun handleMessage(msg: Message) {
                     when (msg.what) {
-                        MSG_RENDER_FRAME -> renderFrame(msg.data.getLong(MSG_RENDER_FRAME_FRAME_DEADLINE_NS))
+                        MSG_RENDER_FRAME -> renderFrame(msg.frameDeadlineNanos())
                         MSG_DESTROY_SURFACES -> destroySurfaces()
-                        MSG_STOP -> stopThread()
                         MSG_RENDER_STRATEGY_SWITCH -> handleModeSwitch()
                     }
                 }
@@ -116,13 +145,9 @@ class FrameRenderCoordinator {
         }
 
         fun requestFrameRender(frameDeadlineNanos: Long?) {
-            handler?.removeMessages(MSG_RENDER_FRAME)
-            handler?.obtainMessage(MSG_RENDER_FRAME)?.let {
-                it.data = Bundle().apply {
-                    putLong(MSG_RENDER_FRAME_FRAME_DEADLINE_NS, frameDeadlineNanos ?: 0L)
-                }
-                handler?.sendMessage(it)
-            }
+            val target = handler ?: return
+            target.removeMessages(MSG_RENDER_FRAME)
+            target.obtainFrameMessage(MSG_RENDER_FRAME, frameDeadlineNanos).sendToTarget()
         }
 
         fun requestSurfaceDestruction() {
@@ -137,7 +162,6 @@ class FrameRenderCoordinator {
 
         fun requestStop() {
             running = false
-            handler?.sendEmptyMessage(MSG_STOP)
         }
 
         private fun renderFrame(frameDeadlineNanos: Long) {
@@ -172,20 +196,6 @@ class FrameRenderCoordinator {
                 }
             }
         }
-
-        private fun stopThread() {
-            managedSurfaces.forEach {
-                it.stop(glContext)
-            }
-            surfacesPendingRemoval.forEach {
-                it.stop(glContext)
-            }
-            managedSurfaces.clear()
-            surfacesPendingRemoval.clear()
-
-            glContext.release()
-            glContext.destroy()
-        }
     }
 
     private class RenderStatistics {
@@ -208,9 +218,6 @@ class FrameRenderCoordinator {
     private companion object {
         const val MSG_RENDER_FRAME = 1
         const val MSG_DESTROY_SURFACES = 2
-        const val MSG_STOP = 3
-        const val MSG_RENDER_STRATEGY_SWITCH = 4
-
-        const val MSG_RENDER_FRAME_FRAME_DEADLINE_NS = "frame-deadline"
+        const val MSG_RENDER_STRATEGY_SWITCH = 3
     }
 }

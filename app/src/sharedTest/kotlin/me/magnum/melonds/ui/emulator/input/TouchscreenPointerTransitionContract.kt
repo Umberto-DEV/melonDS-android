@@ -56,4 +56,28 @@ abstract class TouchscreenPointerTransitionContract {
             RecordedInput.ScreenRelease,
         ), listener.events)
     }
+
+    @Test
+    fun replacingHandlerWhileDraggingIgnoresTheOldGestureUntilANewDown() {
+        handler.onTouch(view, touchEvent(MotionEvent.ACTION_DOWN, 12f, 18f))
+        handler.releaseAll()
+        listener.events.clear()
+        val replacement = TouchscreenInputHandler(listener)
+        replacement.onTouch(view, touchEvent(MotionEvent.ACTION_MOVE, 25f, 42f))
+        val points = listOf(25f to 42f, 30f to 61f)
+        replacement.onTouch(view, touchEvent(MotionEvent.ACTION_POINTER_DOWN, points, actionIndex = 1))
+        replacement.onTouch(view, touchEvent(MotionEvent.ACTION_POINTER_UP, points, actionIndex = 1))
+        replacement.onTouch(view, touchEvent(MotionEvent.ACTION_UP, 25f, 42f))
+        assertEquals(emptyList<RecordedInput>(), listener.events)
+
+        replacement.onTouch(view, touchEvent(MotionEvent.ACTION_DOWN, 30f, 60f))
+        replacement.onTouch(view, touchEvent(MotionEvent.ACTION_UP, 30f, 60f))
+        replacement.releaseAll()
+        assertEquals(listOf(
+            RecordedInput.Press(me.magnum.melonds.domain.model.Input.TOUCHSCREEN),
+            RecordedInput.Touch(30, 60),
+            RecordedInput.Release(me.magnum.melonds.domain.model.Input.TOUCHSCREEN),
+            RecordedInput.ScreenRelease,
+        ), listener.events)
+    }
 }

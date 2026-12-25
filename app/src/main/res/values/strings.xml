@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">melonDS</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -724,4 +723,5 @@
     <string name="forget_rom_action">Remove</string>
     <string name="forget_rom_confirmation">Remove %1$s from the library?\n\n%2$s\n\nOnly this entry’s settings and play history will be removed. ROMs, saves, save states, cheats and other library entries will stay unchanged. If the ROM file still exists, scanning can add it again.</string>
     <string name="forget_rom_failed">Could not save the library change. The entry was kept. Please try again.</string>
+    <string name="label_rom_file_name">File name</string>
 </resources>

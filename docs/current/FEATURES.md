@@ -1,6 +1,11 @@
 # Features and contributor provenance
 
-Current UD Nightly 2.1.1 integrates official Android source `27321156`.
+UD Nightly 2.2/55 adds filename selection, separate handling of display
+recreation, protection from leftover touch events and allocation-free
+deadline storage in the existing frame message. The [integration record](UPSTREAM.md)
+credits the official app changes and the Mali shader fix.
+
+The published UD Nightly 2.1.1 integrates official Android source `27321156`.
 The original fork comparison used app `c42995ca` and core `431ab4bd`.
 The [upstream reconciliation](UPSTREAM.md) records later source integration;
 [release identity](RELEASE.md) and [runtime smoke](POST-RELEASE-SMOKE.md)

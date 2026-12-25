@@ -1,5 +1,30 @@
 # Official source integration
 
+## UD Nightly 2.2/55 candidate
+
+The official [Nightly build](https://github.com/rafaelvcaetano/melonDS-android/actions/runs/44652748378)
+uses [app 909647ba](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
+and the [Android core at 240e514e](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072).
+UD merges both histories with app `aadd80ad` and core `83d443c5`.
+The app pins UD core `71a1adf49f3555ae57302a6451e5c5fd7ccbdff8`.
+
+| Official change | Integration in UD |
+| --- | --- |
+| Rafael Caetano, `6ab2186e` | Keep one unbuffered dispatch on touch down, plus existing cancellation and pointer handoff. Discard motion left over after replacing a handler. |
+| Rafael Caetano, `663bc688` | Remove the large heap request. Keep streamed cheat imports, bounded work and transaction rollback. |
+| Rafael Caetano, `577ed570` | Defer the notification prompt to background progress. Retain the single lifecycle observer and the existing import worker. |
+| Rafael Caetano, `aaf263d2` | Integrate search and row changes with UD selectors, location, pending edits and search cancellation. A folder match no longer returns every child. |
+| Rafael Caetano, `909647ba` | Offer Compute on GLES 3.2. Retain software fallback after an initialization failure. |
+| NeytotheNey, `af6834c9`, merged by Rafael Caetano in [core PR 21](https://github.com/rafaelvcaetano/melonDS-android-lib/pull/21) | Use scalar atomic storage for bin counts, with matching prefix reads and unchanged buffer layout. Mali driver behavior requires hardware testing. |
+
+The frame coordinator puts the two halves of the deadline in the existing
+[message arguments](https://developer.android.com/reference/android/os/Message#arg1).
+The render thread retains its previous scheduling policy. Each display separately
+remembers a [surface destruction](https://developer.android.com/reference/android/view/SurfaceHolder.Callback)
+until the renderer can release the old target. This protects the transition
+even if Android reuses a wrapper at the same size. No game-specific checks
+or resolution, palette, timing or filtering overrides are involved.
+
 ## Cheat search reconciliation — 8 November 2026
 
 UD Nightly 2.1/53 (and the current 2.1.1/54, which keeps the same official app) integrates official app

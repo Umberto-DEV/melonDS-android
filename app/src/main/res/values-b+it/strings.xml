@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">melonDS</string>
 
     <string name="ok">Ok</string>
     <string name="yes">Sì</string>
@@ -512,4 +511,5 @@
     <string name="forget_rom_failed">Impossibile salvare la modifica alla libreria. La voce è stata conservata. Riprova.</string>
     <string name="error_rom_out_of_memory">Memoria insufficiente per estrarre \"%1$s\". Estrai la ROM manualmente.</string>
     <string name="downloading_update_version">Scaricamento dell\'aggiornamento %1$s…</string>
+    <string name="label_rom_file_name">Nome file</string>
 </resources>

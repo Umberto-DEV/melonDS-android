@@ -17,7 +17,7 @@ import java.nio.ByteOrder
 class ExternalScreenRender(
     private var rotateLeft: Boolean,
     private var keepAspectRatio: Boolean,
-) : EmulatorRenderer {
+) : EmulatorRenderer() {
 
     private var shader: Shader? = null
     private var screensVbo = 0
@@ -47,7 +47,7 @@ class ExternalScreenRender(
         }
     }
 
-    override fun onSurfaceCreated() {
+    override fun createGlResources() {
         shader = ShaderFactory.createShaderProgram(
             VideoFilterShaderProvider.getShaderSource(videoFiltering, textureScale)
         )

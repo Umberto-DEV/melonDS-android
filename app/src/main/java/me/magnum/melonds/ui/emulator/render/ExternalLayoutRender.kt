@@ -53,7 +53,7 @@ class ExternalLayoutRender(
     private var bottomOnTop: Boolean = false,
     private var background: RuntimeBackground = RuntimeBackground.None,
     private val rotateLeft: Boolean,
-) : EmulatorRenderer {
+) : EmulatorRenderer() {
 
     companion object {
         private const val TOTAL_SCREEN_HEIGHT = 384
@@ -155,7 +155,12 @@ class ExternalLayoutRender(
     override fun setLeftRotationEnabled(enabled: Boolean) {
     }
 
-    override fun onSurfaceCreated() {
+    override fun createGlResources() {
+        synchronized(backgroundLock) {
+            mustLoadBackground = true
+            isBackgroundLoaded = false
+            isBackgroundPositionDirty = true
+        }
         shader = ShaderFactory.createShaderProgram(
             VideoFilterShaderProvider.getShaderSource(videoFiltering, textureScale)
         )
@@ -314,10 +319,9 @@ class ExternalLayoutRender(
 
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, backgroundTexture)
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
-            bitmap.recycle()
-
             backgroundWidth = bitmap.width
             backgroundHeight = bitmap.height
+            bitmap.recycle()
 
             val uvs = arrayOf(
                 0f, 1f,

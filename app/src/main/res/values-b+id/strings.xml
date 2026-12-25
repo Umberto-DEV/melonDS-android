@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">melonDS</string>
 
     <string name="ok">OKE</string>
     <string name="yes">Ya</string>
@@ -630,4 +629,5 @@
     <string name="forget_rom_failed">Perubahan tidak dapat disimpan. Entri tetap dipertahankan. Coba lagi.</string>
     <string name="error_rom_out_of_memory">Memori tidak cukup untuk mengekstrak \"%1$s\". Ekstrak ROM secara manual.</string>
     <string name="downloading_update_version">Mengunduh pembaruan %1$s…</string>
+    <string name="label_rom_file_name">Nama file</string>
 </resources>

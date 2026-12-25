@@ -8,6 +8,7 @@ import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import androidx.core.content.getSystemService
 import androidx.documentfile.provider.DocumentFile
@@ -67,6 +68,24 @@ object FileUtils {
             } else {
                 DocumentFile.fromTreeUri(context, safUri)?.name
             }
+        }
+    }
+
+    // Compare both live descriptors, without treating names, sizes or identical bytes as identity.
+    // A provider may expose a pipe instead of a file. In that case keep the switch confirmation.
+    internal fun sameRegularFile(context: Context, first: Uri, second: Uri): Boolean {
+        val resolver = context.contentResolver
+        return try {
+            resolver.openFileDescriptor(first, "r")?.use { left ->
+                val a = Os.fstat(left.fileDescriptor)
+                if (!OsConstants.S_ISREG(a.st_mode) || a.st_ino == 0L) return false
+                resolver.openFileDescriptor(second, "r")?.use { right ->
+                    val b = Os.fstat(right.fileDescriptor)
+                    OsConstants.S_ISREG(b.st_mode) && a.st_dev == b.st_dev && a.st_ino == b.st_ino
+                }
+            } == true
+        } catch (_: Exception) {
+            false
         }
     }
 

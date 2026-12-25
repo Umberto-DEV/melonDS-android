@@ -1,11 +1,34 @@
 # UD Nightly: features, fixes and updates
 
+## UD Nightly 2.2/55 candidate
+
+Open a game's details to select and copy its full filename. A custom name can
+use two lines in the library. Clear it to display the original title. Renaming
+a title leaves the file and save paths alone.
+
+A folder name now matches the folder itself. Matching individual cheats and
+selector options still leads back to their folders. On Android 13 and later,
+the import dialog asks for notification access when you send progress to
+the background. You can keep watching the import in the app.
+
+On devices advertising OpenGL ES 3.2 you can select Compute under video
+settings. Start at 1×. If graphics look wrong, select Software again. Support
+for the API alone cannot establish that a specific GPU driver renders correctly.
+
 This guide describes the fork's changes relative to official Nightly app `c42995ca` and core `431ab4bd`. Release notes identify the exact source and APK that a download contains. Source changes are not a test result for an unbuilt APK.
 
 The current public release is [UD Nightly 2.1.1/54](../current/RELEASE.md),
 including official app `27321156` and upstream RTC PR #1664. Resume
 synchronization exists upstream; UD retains its existing default-off,
 forward-only, 30-second policy and preference key.
+
+## Frontend launches
+
+[Check the ES-DE setup](ES-DE.md) if a frontend cannot find the correct
+package or if it passes the file without read access. When the same regular
+file returns under another readable URI, the running game stays open.
+An unavailable storage tree keeps its cached game names and play history
+until the provider can be checked again.
 
 ## BIOS and firmware setup
 

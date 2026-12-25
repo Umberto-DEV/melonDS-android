@@ -48,9 +48,12 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.squareup.picasso.Picasso
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.magnum.melonds.MelonEmulator
 import me.magnum.melonds.R
 import me.magnum.melonds.common.Permission
@@ -111,6 +114,7 @@ import me.magnum.melonds.ui.emulator.ui.RewindWindowUi
 import me.magnum.melonds.ui.layouteditor.model.LayoutTarget
 import me.magnum.melonds.ui.settings.SettingsActivity
 import me.magnum.melonds.ui.theme.MelonTheme
+import me.magnum.melonds.utils.FileUtils
 import java.text.SimpleDateFormat
 import javax.inject.Inject
 
@@ -772,44 +776,53 @@ class EmulatorActivity : AppCompatActivity() {
         }
     }
 
+    private var pendingLaunchCheck: Job? = null
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.data?.let { uriPermissionManager.tryPersistFilePermissions(it, Permission.READ) }
-
-        val launchArgs = LaunchArgs.fromIntent(intent)
-        // Invalid arguments. Ignore completely
-        if (launchArgs == null)
-            return
-
-        val currentState = viewModel.emulatorState.value
-        if (currentState.isRunning()) {
-            // If the same ROM/firmware is already running, ignore the intent
-            if (launchArgs.matchesRunningState(currentState)) {
-                return
-            }
-
-            viewModel.pauseEmulator(false)
-
-            activeOverlays.addActiveOverlay(EmulatorOverlay.SWITCH_NEW_ROM_DIALOG)
-            AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.title_emulator_running))
-                    .setMessage(getString(R.string.message_stop_emulation))
-                    .setPositiveButton(R.string.ok) { _, _ ->
-                        lidClosePauseController.cancelPendingPause()
-                        setIntent(intent)
-                        viewModel.relaunchWithNewArgs(launchArgs)
-                    }
-                    .setNegativeButton(R.string.no) { dialog, _ ->
-                        dialog.cancel()
-                    }
-                    .setOnDismissListener {
-                        activeOverlays.removeActiveOverlay(EmulatorOverlay.SWITCH_NEW_ROM_DIALOG)
-                    }
-                    .setOnCancelListener {
-                        viewModel.resumeEmulator()
-                    }
-                    .show()
+        val launchArgs = LaunchArgs.fromIntent(intent) ?: return
+        pendingLaunchCheck?.cancel()
+        if (launchArgs is LaunchArgs.RomUri) {
+            uriPermissionManager.tryPersistFilePermissions(launchArgs.uri, Permission.READ)
         }
+        val currentState = viewModel.emulatorState.value
+        if (!currentState.isRunning() || launchArgs.matchesRunningState(currentState)) return
+
+        pendingLaunchCheck = lifecycleScope.launch {
+            if (launchArgs is LaunchArgs.RomUri && currentState is EmulatorState.RunningRom) {
+                // A frontend may hand back the running SAF document through a FileProvider.
+                val sameGame = withContext(Dispatchers.IO) {
+                    FileUtils.sameRegularFile(applicationContext, launchArgs.uri, currentState.rom.uri)
+                }
+                if (sameGame) return@launch
+            }
+            if (isFinishing || viewModel.emulatorState.value !== currentState) return@launch
+            confirmGameSwitch(intent, launchArgs)
+        }
+    }
+
+    private fun confirmGameSwitch(intent: Intent, launchArgs: LaunchArgs) {
+        viewModel.pauseEmulator(false)
+
+        activeOverlays.addActiveOverlay(EmulatorOverlay.SWITCH_NEW_ROM_DIALOG)
+        AlertDialog.Builder(this)
+                .setTitle(getString(R.string.title_emulator_running))
+                .setMessage(getString(R.string.message_stop_emulation))
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    lidClosePauseController.cancelPendingPause()
+                    setIntent(intent)
+                    viewModel.relaunchWithNewArgs(launchArgs)
+                }
+                .setNegativeButton(R.string.no) { dialog, _ ->
+                    dialog.cancel()
+                }
+                .setOnDismissListener {
+                    activeOverlays.removeActiveOverlay(EmulatorOverlay.SWITCH_NEW_ROM_DIALOG)
+                }
+                .setOnCancelListener {
+                    viewModel.resumeEmulator()
+                }
+                .show()
     }
 
     override fun onResume() {

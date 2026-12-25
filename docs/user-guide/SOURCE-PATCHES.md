@@ -1,33 +1,28 @@
 # Applying the UD source patches
 
-Download the [complete UD Nightly ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/melonDS-UD-nightly-2.1.1.zip),
-verify it against [DOWNLOADS-SHA256SUMS](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/DOWNLOADS-SHA256SUMS),
-then extract it. It contains the Android APK, complete recursive source ZIP,
-app/core **source patches**, build instructions, license, `BUILD-MANIFEST.json`
-and payload `SHA256SUMS`. Use the extracted patch paths in the commands below.
+These instructions cover the UD Nightly 2.2/55 candidate. For the
+[published 2.1.1 package](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1)
+use its own embedded build instructions, filenames and bases.
 
-The standalone APK is also available for fresh installation or a same-signer
-UD update. A source patch must be rebuilt and signed; it cannot replace the
-official developer's Android signature.
-
-The bundle reconstructs released app `e68e9459b240e297407bbf166c520d5e39e6e02c`
-and pinned core `83d443c546e1c338eb69003ba27347ad5c5599f5`. Later documentation
-or packaging-tool commits on `main` do not change the published binary or ZIP.
+Verify the candidate ZIP against `DOWNLOADS-SHA256SUMS`, then extract it
+and verify the inner `SHA256SUMS`. Use the app revision and core gitlink in
+`BUILD-MANIFEST.json`. A local commit may be unavailable from the remotes.
+In that case use the complete recursive source archive included in the ZIP.
 
 ## Exact starting revisions
 
 | Component | Official source revision |
 | --- | --- |
-| Android app | `273211564bea8f9da0c9fe71b4006a06f5d4a2b5` |
-| Android core | `431ab4bd0003c4356e25fce89640ae1004579b9b` |
+| Android app | `909647ba95ce903797e0112fedae570732bfd9cc` |
+| Android core | `240e514e9978a1bd3c9c50e00230075f5bf85072` |
 
 The Android app patch includes `.gitmodules` and the core gitlink, so it
 reconstructs the complete app source revision. Start with a clean checkout of
 the stated Android app base. Keep your working project and its data backed up.
 
 ```sh
-git apply --check --index /path/to/melonDS-UD-2.1-app-source.patch
-git apply --index /path/to/melonDS-UD-2.1-app-source.patch
+git apply --check --index /path/to/melonDS-UD-2.2-app-source.patch
+git apply --index /path/to/melonDS-UD-2.2-app-source.patch
 git submodule sync --recursive
 git submodule update --init --recursive
 ```
@@ -41,8 +36,8 @@ The separate core patch is an alternative for developers working directly
 from the official core revision listed above:
 
 ```sh
-git apply --check --index /path/to/melonDS-UD-2.1-core-source.patch
-git apply --index /path/to/melonDS-UD-2.1-core-source.patch
+git apply --check --index /path/to/melonDS-UD-2.2-core-source.patch
+git apply --index /path/to/melonDS-UD-2.2-core-source.patch
 ```
 
 Stop if a check fails. Do not force patches onto a different revision. Each
@@ -50,7 +45,7 @@ patch was applied to a temporary index at its stated base; the resulting
 complete index, including file modes and app gitlinks, matched the fork.
 
 To use the complete source instead of patches, extract
-`melonDS-UD-nightly-2.1-source.zip` from the bundle. Its `source/` directory
+`melonDS-UD-nightly-2.2-source.zip` from the bundle. Its `source/` directory
 includes the pinned core and other submodule sources, with their licenses.
 A GitHub automatic source ZIP does not include submodule contents.
 
@@ -65,8 +60,8 @@ your own signing key in untracked `local.properties`, following the main
 sh ./gradlew :app:assembleGitHubNightlyRelease
 ```
 
-The distributed UD binary uses version code 54 and the display version
-`2.1.1-UD GH (NIGHTLY)`. Reproduce the exact source/build metadata in the bundle's
+The GitHub candidate uses version code 55 and the display version
+`2.2-UD GH (NIGHTLY)`. Reproduce the exact source/build metadata in the bundle's
 `BUILD-MANIFEST.json`; do not lower the version code of an existing installation.
 
 Use the existing signing identity for the installation you intend to update.

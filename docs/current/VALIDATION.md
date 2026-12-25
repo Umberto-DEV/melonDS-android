@@ -1,5 +1,35 @@
 # Validation commands and evidence levels
 
+## UD Nightly 2.2/55 candidate checks
+
+The [package check](../../tools/README.md#candidate-check) records version,
+gitlink, certificate, manifest, ABI and download consistency. The bundle records
+the tested revision and distinguishes local runtime evidence from packaging checks.
+
+- Run `LibraryIdentityTest`, the shared touchscreen contract and the cheat search
+  tests on the JVM. Exercise custom titles on narrow screens and enlarged text.
+- On a disposable ARM64 Android guest, run `EmulatorSurfaceLifecycleAndroidTest`
+  and `FrameMessageAndroidTest`. The first uses real GL, surface objects and a
+  recording renderer. The latter measures message construction and decoding
+  on ART. Neither measures physical frame presentation or touch latency.
+- Run `RendererResourcesAndroidTest` to check two complete context lifetimes,
+  repeated surface creation, actual GL background pixels, first-frame EGL and
+  immediate teardown. Run `FrontendLaunchTest` alone on a fresh ARM64
+  development guest with `frontendLaunch=true` and `dedicatedFixtureAvd=true`.
+  It uses a separate provider, two same-name files and different save markers.
+- On a fresh guest run `NotificationPromptAndroidTest` with
+  `dedicatedPromptAvd=true` before granting notifications in the dedicated
+  WorkManager test. Verify the prompt after choosing background progress,
+  deny access and check that the pending request remains enqueued.
+- Opt in to `LargeImportAndroidTest` with `largeImport=true` to stream 710,000
+  generated rows into a disposable Room database under the ordinary heap limit.
+  Sampled Java heap and PSS can miss transient peaks. An interrupted replacement
+  must leave the previous count and enabled row intact.
+- Use `rendererScale=1` and `rendererScale=3` separately in the opt-in GLES
+  fallback test. Require two complete color cycles and unchanged preferences.
+  An unsupported context exercises fallback only. Validate native GLES 3.2,
+  simultaneous physical displays and sustained performance separately.
+
 The historical refinement results below belong to app
 `89053f0fd96ef2bc616849deb15900e1d6b09f43` and core
 `fd7582400bb7e35fe0d36dbb0c89b6766c1a8f2e`, APK SHA-256

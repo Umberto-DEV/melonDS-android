@@ -11,10 +11,10 @@ before selecting its revision.
 
 ```sh
 python3 tools/release_bundle.py --revision EXACT_APP_COMMIT_SHA \
-  --app-base 273211564bea8f9da0c9fe71b4006a06f5d4a2b5 \
-  --core-base 431ab4bd0003c4356e25fce89640ae1004579b9b \
-  --apk /path/to/verified.apk --output /path/to/new-empty-release --version 2.1 \
-  --release-date 2026-11-08 \
+  --app-base 909647ba95ce903797e0112fedae570732bfd9cc \
+  --core-base 240e514e9978a1bd3c9c50e00230075f5bf85072 \
+  --apk /path/to/verified.apk --output /path/to/new-empty-release --version 2.2 \
+  --release-date 2026-12-25 \
   --verification-report /path/to/build-and-test-evidence.json
 python3 -m unittest discover -s tools -p test_release_bundle.py -v
 ```
@@ -32,7 +32,7 @@ target tree. The recursive source ZIP includes all pinned dependency licenses.
 Publish exactly these three release assets, selecting each named file explicitly:
 
 - `app-gitHub-nightly-release.apk`
-- `melonDS-UD-nightly-2.1.zip`
+- `melonDS-UD-nightly-2.2.zip`
 - `DOWNLOADS-SHA256SUMS`
 
 `DOWNLOADS-SHA256SUMS` contains exactly the APK and full ZIP hashes. The complete
@@ -48,6 +48,37 @@ recipe applies the app patch with `--index`, synchronizes submodule URLs and the
 initializes the exact index pins recursively.
 Existing nonempty outputs are refused, and the storage estimate reserves
 at least 10 GiB. Packaging success does not establish Android update safety.
+
+## Candidate check
+
+Run with the Android SDK build tools on PATH and a trusted certificate
+fingerprint from the preceding installation on the same channel.
+Use the exact commit and expected core recorded for the build.
+
+```sh
+python3 -B -m unittest discover -s tools -p test_check_candidate.py -v
+python3 -B tools/check_candidate.py --revision "$APP_SHA" --core "$CORE_SHA" \
+  --previous-tag ud-nightly-2.1.1 --channel public \
+  --certificate-sha256 "$EXPECTED_CERT" --apk "$APK" --downloads "$DOWNLOADS"
+```
+
+To prepare the public download directory in one step, replace
+`--downloads "$DOWNLOADS"` with `--package-to "$NEW_DIRECTORY" --release-date "$DATE" --verification-report "$REPORT"`.
+The command takes the version from the checked commit and the patch bases from
+`release_bundle.py`, runs the builder after the signed APK passes, then reopens
+and verifies the output. Use a new directory and a public-safe JSON report.
+
+For a local ARM64 profiling build use `--channel private`, the corresponding
+certificate and no downloads option. The checker reads committed docs and
+AppConfig, checks the preceding tag, and verifies the actual signed package,
+frontend ELF headers, and optionally both public downloads. It does not
+install the APK or prove its runtime behavior or build provenance.
+
+## ES-DE Android
+
+Use [the frontend guide](../docs/user-guide/ES-DE.md) to prepare an offline
+Nintendo DS override with `esde_config.py`. Run the synthetic tests with
+`python3 -B -m unittest discover -s tools -p test_esde_config.py -v`.
 
 ## Host tests
 

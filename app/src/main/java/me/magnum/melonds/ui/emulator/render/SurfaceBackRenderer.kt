@@ -44,7 +44,7 @@ class SurfaceBackRenderer : SurfaceRenderer() {
         GLES30.glViewport(0, 0, surfaceView.width, surfaceView.height)
 
         if (surfaceState == SurfaceState.UNINITIALIZED && renderer != null) {
-            renderer.onSurfaceCreated()
+            renderer.onSurfaceCreated(glContext)
             surfaceState = SurfaceState.DIRTY
         }
 

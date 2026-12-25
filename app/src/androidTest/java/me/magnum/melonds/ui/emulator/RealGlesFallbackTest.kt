@@ -72,6 +72,8 @@ class RealGlesFallbackTest {
             args.getString("realGlesFallback") == "true" && args.getString("dedicatedFixtureAvd") == "true")
         val request = args.getString("rendererRequest") ?: "compute"
         require(request in setOf("software", "compute", "opengl"))
+        val scale = args.getString("rendererScale") ?: "3"
+        require(scale in setOf("1", "3"))
         val requested = VideoRenderer.valueOf(request.uppercase())
         val token = "gles-${System.nanoTime()}"
         val output = File(app.filesDir, "real-gles-$token").apply { check(mkdirs()) }
@@ -106,7 +108,7 @@ class RealGlesFallbackTest {
             check(prefs.edit().putBoolean("use_custom_bios", false).putString("console_type", "ds")
                 .putBoolean("enable_jit", false).putBoolean("show_bios", false)
                 .remove("bios_dir").remove("dsi_bios_dir")
-                .putString("video_renderer", request).putString("video_internal_resolution", "3")
+                .putString("video_renderer", request).putString("video_internal_resolution", scale)
                 .putString("video_filtering", "none").putBoolean("front_rendering", false)
                 .putBoolean("enable_rewind", false).putBoolean("sound_enabled", false)
                 .putString("mic_source", "none").putBoolean("use_rom_dir", true).commit())
@@ -141,14 +143,16 @@ class RealGlesFallbackTest {
             val buffer = EmulatorViewModel::class.java.getDeclaredField("screenshotFrameBufferProvider")
                 .apply { isAccessible = true }.get(vm) as ScreenshotFrameBufferProvider
             val phases = mutableSetOf<Int>()
+            val sequence = mutableListOf<Int>()
             val deadline = SystemClock.elapsedRealtime() + 7000
-            while (phases.size < 2 && SystemClock.elapsedRealtime() < deadline) {
+            while (sequence.size < 5 && SystemClock.elapsedRealtime() < deadline) {
                 val image = screenshots.submit<Bitmap> {
                     check(MelonEmulator.takeScreenshot()) { "Native screenshot stopped" }
                     buffer.getScreenshot()
                 }.get(3, TimeUnit.SECONDS)
                 try {
                     val phase = scenePhase(image)
+                    if (phase != 0 && sequence.lastOrNull() != phase) sequence.add(phase)
                     if (phase != 0 && phases.add(phase)) {
                         File(output, "native-phase-$phase.png").outputStream().use {
                             image.compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -158,6 +162,7 @@ class RealGlesFallbackTest {
                 SystemClock.sleep(50)
             }
             assertEquals("Both original homebrew phases must execute after initialization", setOf(1, 2), phases)
+            assertEquals("Two complete animation cycles must run", 5, sequence.size)
             val shown = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
             try {
                 File(output, "activity.png").outputStream().use { shown.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -183,7 +188,7 @@ class RealGlesFallbackTest {
             } else {
                 assertFalse("Software is a non-failing fixture/presentation control", logs.contains("Failed to initialize renderer"))
             }
-            File(output, "PASS.txt").writeText("request=$request phases=$phases preferences unchanged; host must independently attest APK identity\n")
+            File(output, "PASS.txt").writeText("request=$request scale=$scale phases=$phases cycle=$sequence preferences unchanged; host must independently attest APK identity\n")
         } finally {
             // stopEmulation wakes the native screenshot condition. A Java Future
             // cancellation alone cannot interrupt a blocked JNI wait. Root must

@@ -17,6 +17,7 @@ class EmulatorSurfaceView(context: Context, attrs: AttributeSet? = null) : Surfa
     private var surfaceWidth = 0
     private var surfaceHeight = 0
     private var surface: Surface? = null
+    private var surfaceReleasePending = false
     private var renderer: EmulatorRenderer? = null
     private var surfaceRenderer: SurfaceRenderer? = null
 
@@ -35,6 +36,7 @@ class EmulatorSurfaceView(context: Context, attrs: AttributeSet? = null) : Surfa
     fun setSurfaceRenderer(newRenderer: SurfaceRenderer, glContext: GlContext) {
         synchronized(surfaceLock) {
             surfaceRenderer?.stop(glContext)
+            surfaceReleasePending = false
             surfaceRenderer = newRenderer
         }
     }
@@ -54,16 +56,27 @@ class EmulatorSurfaceView(context: Context, attrs: AttributeSet? = null) : Surfa
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         synchronized(surfaceLock) {
+            // SurfaceHolder may reuse its Surface object before the next render-thread tick.
+            if (surface != null) surfaceReleasePending = true
             surface = null
+            surfaceWidth = 0
+            surfaceHeight = 0
         }
     }
 
     fun doFrame(glContext: GlContext, presentFrameWrapper: PresentFrameWrapper) {
         synchronized(surfaceLock) {
-            surfaceRenderer?.doFrame(
+            val target = surfaceRenderer ?: return
+            if (surfaceReleasePending) {
+                target.doFrame(glContext, this, null, 0, 0, renderer, presentFrameWrapper)
+                surfaceReleasePending = false
+            }
+            val current = surface ?: return
+            if (surfaceWidth <= 0 || surfaceHeight <= 0) return
+            target.doFrame(
                 glContext = glContext,
                 surfaceView = this,
-                surface = surface,
+                surface = current,
                 surfaceWidth = surfaceWidth,
                 surfaceHeight = surfaceHeight,
                 renderer = renderer,
@@ -75,6 +88,7 @@ class EmulatorSurfaceView(context: Context, attrs: AttributeSet? = null) : Surfa
     fun stop(glContext: GlContext) {
         synchronized(surfaceLock) {
             surfaceRenderer?.stop(glContext)
+            surfaceReleasePending = false
         }
     }
 }

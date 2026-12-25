@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">melonDS</string>
 
     <string name="ok">OK</string>
     <string name="yes">Да</string>
@@ -634,4 +633,5 @@
     <string name="forget_rom_failed">Не удалось сохранить изменение. Запись сохранена. Повторите попытку.</string>
     <string name="error_rom_out_of_memory">Недостаточно памяти для распаковки «%1$s». Распакуйте ROM вручную.</string>
     <string name="downloading_update_version">Загрузка обновления %1$s…</string>
+    <string name="label_rom_file_name">Имя файла</string>
 </resources>

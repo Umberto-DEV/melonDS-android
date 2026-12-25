@@ -1,3 +1,4 @@
+import com.android.build.api.variant.ResValue
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -52,6 +53,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        resValues = true
         compose = true
     }
     testOptions {
@@ -168,6 +170,19 @@ android {
 // symbol names straight off the device. Scoped to this build type through the variant API
 // on purpose: the android.packaging block would apply to debug and release as well.
 androidComponents {
+    // A translated app_name would take priority over a build type's default label.
+    onVariants { variant ->
+        val label = buildString {
+            append("melonDS")
+            if (("build" to "nightly") in variant.productFlavors) append(" Nightly")
+            when (variant.buildType) {
+                "debug" -> append(" Dev")
+                "profiling" -> append(" Perf")
+                else -> Unit
+            }
+        }
+        variant.resValues.put(variant.makeResValueKey("string", "app_name"), ResValue(label))
+    }
     onVariants(selector().withBuildType("profiling")) { variant ->
         variant.packaging.jniLibs.keepDebugSymbols.add("**/*.so")
     }

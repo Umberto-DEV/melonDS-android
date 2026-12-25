@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">melonDS</string>
 
     <string name="ok">确定</string>
     <string name="yes">是</string>
@@ -628,4 +627,5 @@
     <string name="forget_rom_failed">无法保存更改，已保留此条目。请重试。</string>
     <string name="error_rom_out_of_memory">内存不足，无法解压“%1$s”。请手动解压 ROM。</string>
     <string name="downloading_update_version">正在下载更新 %1$s…</string>
+    <string name="label_rom_file_name">文件名</string>
 </resources>

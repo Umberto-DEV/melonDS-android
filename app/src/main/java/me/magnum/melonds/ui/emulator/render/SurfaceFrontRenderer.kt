@@ -69,7 +69,7 @@ class SurfaceFrontRenderer : SurfaceRenderer() {
         }
 
         if (surfaceState == SurfaceState.UNINITIALIZED && renderer != null) {
-            renderer.onSurfaceCreated()
+            renderer.onSurfaceCreated(glContext)
             surfaceState = SurfaceState.DIRTY
         }
 

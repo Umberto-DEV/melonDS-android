@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material.Text
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -115,6 +117,19 @@ private fun Content(
                 onConfigUpdate(RomConfigUpdateEvent.CustomNameUpdate(null))
             },
         )
+
+        if (rom.fileName.isNotBlank()) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.label_rom_file_name), style = MaterialTheme.typography.body1)
+                SelectionContainer {
+                    Text(
+                        text = rom.fileName,
+                        style = MaterialTheme.typography.body2,
+                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.76f),
+                    )
+                }
+            }
+        }
 
         val consoleOptions = stringArrayResource(id = R.array.game_runtime_console_type_options)
         SingleChoiceItem(

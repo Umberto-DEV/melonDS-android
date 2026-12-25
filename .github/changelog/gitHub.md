@@ -1,8 +1,8 @@
-**Changelog:**
-UD Nightly 2.1.1
+**UD Nightly 2.2**
 
-* Cheat import accepts complete community databases again (up to 2,000,000 cheats per file).
-* Current features, downloads and contributor credits are described in the README.
-* Some bugs fixed.
+* Find custom library titles more easily and copy the full filename from game details.
+* Search cheat folders and entries separately. Send import progress to the background to request notifications.
+* Select Compute on OpenGL ES 3.2 devices. Switch back to Software in video settings if needed.
+* Recover the two game screens independently when Android recreates their surfaces.
 
-[Current release identity and validation](https://github.com/Umberto-DEV/melonDS-android/blob/main/docs/current/RELEASE.md)
+[Changes, contributors and limitations](https://github.com/Umberto-DEV/melonDS-android/blob/main/docs/current/UPSTREAM.md)

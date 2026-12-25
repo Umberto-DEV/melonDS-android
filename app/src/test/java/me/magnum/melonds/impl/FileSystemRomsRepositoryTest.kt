@@ -151,6 +151,22 @@ class FileSystemRomsRepositoryTest {
         assertEquals(cached.copy(name = "Updated title"), repository.getRoms().first().single())
     }
 
+    @Test fun missingVolumeRetainsCachedNamesAndPlayTimeUntilItReturns() = runBlocking {
+        val cached = rom("card.nds", "Cached").copy(
+            config = RomConfig(customName = "My copy"), lastPlayed = Date(321_000), totalPlayTime = 11.minutes)
+        writeCache(cached)
+        provider.volumeMounted = false
+        assertEquals(listOf(cached), repository.getRoms().first())
+        dispatcher.awaitIdle()
+        assertEquals(listOf(cached), readCache())
+
+        provider.volumeMounted = true
+        provider.add("card.nds", "Refreshed")
+        repository.rescanRoms()
+        dispatcher.awaitIdle()
+        assertEquals(cached.copy(name = "Refreshed"), repository.getRoms().first().single())
+    }
+
     @Test fun confirmedDeletedCachedRomIsRemoved() = runBlocking {
         writeCache(rom("deleted.nds", "Deleted"))
         val snapshot = repository.getRoms().first()
@@ -442,6 +458,7 @@ class FileSystemRomsRepositoryTest {
         val deleteCount = AtomicInteger()
         @Volatile var failOpen = false
         @Volatile var failQuery = false
+        @Volatile var volumeMounted = true
         @Volatile var cyclicDirectory = false
         val nullDisplayNames = ConcurrentHashMap.newKeySet<String>()
         fun add(name: String, title: String) { files[name] = File(directory, name).apply { writeText(title) } }
@@ -456,10 +473,12 @@ class FileSystemRomsRepositoryTest {
             } else {
                 DocumentsContract.getDocumentId(uri)
             }
-            val ids = if (children) {
+            val ids = if (!volumeMounted) {
+                emptyList()
+            } else if (children) {
                 (files.keys + if (cyclicDirectory) setOf("roms") else emptySet()).sorted()
             } else {
-                listOf(requestedId).filter { files.containsKey(it) || (cyclicDirectory && it == "roms") }
+                listOf(requestedId).filter { files.containsKey(it) || it == "roms" }
             }
             return MatrixCursor(columns).apply {
                 ids.forEach { id -> addRow(columns.map { column ->

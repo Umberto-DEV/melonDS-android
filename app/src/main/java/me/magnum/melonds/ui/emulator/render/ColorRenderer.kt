@@ -5,7 +5,7 @@ import android.opengl.GLES30
 import me.magnum.melonds.domain.model.render.PresentFrameWrapper
 import me.magnum.melonds.ui.emulator.model.RuntimeRendererConfiguration
 
-class ColorRenderer(private val color: Int) : EmulatorRenderer {
+class ColorRenderer(private val color: Int) : EmulatorRenderer() {
 
     override fun updateRendererConfiguration(newRendererConfiguration: RuntimeRendererConfiguration?) {
     }
@@ -13,7 +13,7 @@ class ColorRenderer(private val color: Int) : EmulatorRenderer {
     override fun setLeftRotationEnabled(enabled: Boolean) {
     }
 
-    override fun onSurfaceCreated() {
+    override fun createGlResources() {
     }
 
     override fun onSurfaceChanged(width: Int, height: Int) {

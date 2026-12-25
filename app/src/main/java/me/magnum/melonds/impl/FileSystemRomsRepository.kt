@@ -293,11 +293,21 @@ class FileSystemRomsRepository(
         if (uri.scheme != "content") {
             return DocumentFile.fromSingleUri(context, uri)?.exists() == true
         }
-        // DocumentFile.exists() conflates a deleted document with a denied or unavailable provider.
-        // Only a successful empty query proves deletion; unknown access must preserve user metadata.
+        // A missing volume can yield the same empty cursor as a deleted game. Only prune
+        // a tree entry when the provider still exposes its selected directory.
+        fun queryExists(document: Uri): Boolean? =
+            context.contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
+                ?.use { it.moveToFirst() }
+
         return try {
-            context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
-                ?.use { it.count > 0 } ?: true
+            when {
+                queryExists(uri) != false -> true
+                !DocumentsContract.isTreeUri(uri) -> false
+                else -> {
+                    val root = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+                    queryExists(root) != true
+                }
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Could not check cached ROM; retaining metadata for retry", e)
             true
