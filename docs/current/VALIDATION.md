@@ -1,6 +1,8 @@
 # Validation commands and evidence levels
 
-## UD Nightly 2.2/55 candidate checks
+## UD Nightly 2.2/55 checks
+
+See [release results](RELEASE.md) for the checks completed on each build. The following instructions also cover checks that require physical hardware.
 
 Run `EmulatorRumbleManagerTest` and `RumbleEventConflatorTest` for pause,
 resume, controller changes and late pulses. On devices with two displays,

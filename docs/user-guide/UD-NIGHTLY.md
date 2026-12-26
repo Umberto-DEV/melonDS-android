@@ -1,6 +1,6 @@
 # UD Nightly: features, fixes and updates
 
-## UD Nightly 2.2/55 candidate
+## UD Nightly 2.2/55
 
 Open a game's details to select and copy its full filename. A custom name can
 use two lines in the library. Clear it to display the original title. Renaming
@@ -26,12 +26,11 @@ On devices advertising OpenGL ES 3.2 you can select Compute under video
 settings. Start at 1×. If graphics look wrong, select Software again. Support
 for the API alone cannot establish that a specific GPU driver renders correctly.
 
-The [2.2 candidate](../current/UPSTREAM.md) integrates Android Nightly
+The [2.2 release](../current/UPSTREAM.md) integrates Android Nightly
 app `909647ba` and core `240e514e`. Check the release notes for the exact
 source and APK included in a download.
 
-The current public release is [UD Nightly 2.1.1/54](../current/RELEASE.md),
-including official app `27321156` and upstream RTC PR #1664. Resume
+[UD Nightly 2.2/55](../current/RELEASE.md) retains upstream RTC PR #1664. Resume
 synchronization exists upstream; UD retains its existing default-off,
 forward-only, 30-second policy and preference key.
 
@@ -114,7 +113,7 @@ Never uninstall or clear app data to make a mismatched update install. A differe
 
 A source patch applies to documented app/core revisions. It does not modify an installed APK or preserve the original author's signature. The author can review the patch, build it and sign an official update with their own key.
 
-[Public release identities and Android checks](../current/RELEASE.md) · [Current public-package execution and limits](../current/POST-RELEASE-SMOKE.md)
+[Public release identities and Android checks](../current/RELEASE.md) · [Historical code-52 execution and limits](../current/POST-RELEASE-SMOKE.md)
 
 ## Contributor and issue status
 

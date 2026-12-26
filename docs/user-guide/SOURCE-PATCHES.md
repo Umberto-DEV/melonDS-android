@@ -1,10 +1,8 @@
 # Applying the UD source patches
 
-These instructions cover the UD Nightly 2.2/55 candidate. For the
-[published 2.1.1 package](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1)
-use its own embedded build instructions, filenames and bases.
+These instructions cover [UD Nightly 2.2/55](../current/RELEASE.md). For older packages follow the instructions bundled with that version.
 
-Verify the candidate ZIP against `DOWNLOADS-SHA256SUMS`, then extract it
+Verify the complete ZIP against `DOWNLOADS-SHA256SUMS`, then extract it
 and verify the inner `SHA256SUMS`. Use the app revision and core gitlink in
 `BUILD-MANIFEST.json`. A local commit may be unavailable from the remotes.
 In that case use the complete recursive source archive included in the ZIP.
@@ -60,7 +58,7 @@ your own signing key in untracked `local.properties`, following the main
 sh ./gradlew :app:assembleGitHubNightlyRelease
 ```
 
-The GitHub candidate uses version code 55 and the display version
+The GitHub release uses version code 55 and the display version
 `2.2-UD GH (NIGHTLY)`. Reproduce the exact source/build metadata in the bundle's
 `BUILD-MANIFEST.json`; do not lower the version code of an existing installation.
 

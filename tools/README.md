@@ -51,6 +51,8 @@ at least 10 GiB. Packaging success does not establish Android update safety.
 
 ## Candidate check
 
+Run this before creating the new tag. The example uses the predecessor of 2.2. For the next release, supply the preceding published UD tag and the new exact revisions.
+
 Run with the Android SDK build tools on PATH and a trusted certificate
 fingerprint from the preceding installation on the same channel.
 Use the exact commit and expected core recorded for the build.

@@ -43,7 +43,7 @@ complete game playthrough, multiplayer/DSi qualification, performance benchmark,
 power-loss test or universal compatibility claim. The copies used no active
 Day Care course or Pro shiny hunt; those populated workflows are not inferred.
 
-This smoke was run on UD Nightly 2.1.11 and is not a result for later releases. The current release is [UD Nightly 2.1.1](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1); no smoke of that exact APK is recorded here.
+This smoke was run on UD Nightly 2.1.11 and is not a result for later releases. See the [current release record](RELEASE.md) for evidence specific to the latest APK.
 The source patches are for rebuilding source code. They cannot convert the
 original author's differently signed APK into an in-place UD update. In-app
 update discovery still follows the original project; obtain UD updates from

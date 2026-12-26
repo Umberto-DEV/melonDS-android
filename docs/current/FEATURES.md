@@ -25,11 +25,11 @@ publication, reusing the available space between those checks. A failed
 save read stops launch before native setup. In software rendering, sleeping
 frames skip two texture uploads that would have been discarded.
 
-The published UD Nightly 2.1.1 integrates official Android source `27321156`.
+UD Nightly 2.2 integrates official Android source `909647ba`.
 The original fork comparison used app `c42995ca` and core `431ab4bd`.
 The [upstream reconciliation](UPSTREAM.md) records later source integration;
-[release identity](RELEASE.md) and [runtime smoke](POST-RELEASE-SMOKE.md)
-identify the downloadable binary separately.
+[release identity](RELEASE.md) and [historical smoke results](POST-RELEASE-SMOKE.md)
+refer to distinct builds.
 
 | Feature | Current behavior | Attribution, evidence and limits |
 | --- | --- | --- |

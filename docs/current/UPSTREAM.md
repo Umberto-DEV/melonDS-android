@@ -1,6 +1,6 @@
 # Official source integration
 
-## UD Nightly 2.2/55 candidate
+## UD Nightly 2.2/55
 
 The official [Nightly build](https://github.com/rafaelvcaetano/melonDS-android/actions/runs/44652748378)
 uses [app 909647ba](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
@@ -44,7 +44,7 @@ or resolution, palette, timing or filtering overrides are involved.
 
 ## Cheat search reconciliation — 8 November 2026
 
-UD Nightly 2.1/53 (and the current 2.1.1/54, which keeps the same official app) integrates official app
+UD Nightly 2.1/53 (and its successor 2.1.1/54, which keeps the same official app) integrates official app
 `273211564bea8f9da0c9fe71b4006a06f5d4a2b5` from fork parent
 `a2668004e75d5f90f921d3a971f1c079a867a144`. The four incoming commits are
 [takanuva15's PR #1677](https://github.com/rafaelvcaetano/melonDS-android/pull/1677)

@@ -1,6 +1,6 @@
 # Current technical documentation
 
-This documentation describes the source candidate UD Nightly 2.2/55 and retained fixes. Evidence retains the exact candidate on which it was collected;
+This documentation describes UD Nightly 2.2/55 and retained fixes. Evidence retains the exact candidate on which it was collected;
 a dated pass is not fresh acceptance of every later build. Superseded
 release-only reports and operational drafts are no longer public files.
 Their original source/scan identities remain where needed to interpret the

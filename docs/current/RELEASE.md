@@ -1,20 +1,41 @@
-# UD Nightly 2.2/55 source candidate
+# UD Nightly 2.2/55
 
-This candidate uses version name `2.2-UD GH (NIGHTLY)` on the GitHub release
-channel. See [integration and provenance](UPSTREAM.md), [source instructions](../user-guide/SOURCE-PATCHES.md)
-and [verification](VALIDATION.md). A local bundle records its exact app commit,
-pinned core, APK and sources in `BUILD-MANIFEST.json`. The published release
-below remains available while the candidate is tested.
+[Release notes](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.2) · [Android APK](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/app-gitHub-nightly-release.apk) · [Complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/melonDS-UD-nightly-2.2.zip) · [SHA-256 checksums](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/DOWNLOADS-SHA256SUMS)
 
-## Published release UD Nightly 2.1.1/54
+The standalone APK includes the Android core. The complete ZIP adds recursive
+source, both source patches, licenses, build instructions and a verification
+manifest. Use this ZIP for the complete checkout with its submodules.
+See [update instructions](../user-guide/UD-NIGHTLY.md), [app and core changes](UPSTREAM.md)
+and [applying the patches](../user-guide/SOURCE-PATCHES.md).
 
-[Download the APK or complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1).
-This is an independent fork of the official Android Nightly. Its visible release
-name is 2.1.1; Android versionCode 54 preserves update ordering after code 53.
+| Field | Released build |
+| --- | --- |
+| Tag on both forks | `ud-nightly-2.2` |
+| [App](https://github.com/Umberto-DEV/melonDS-android/tree/ud-nightly-2.2) | `e89fda397fe6351dea27146c3335cf90849f5cd4` |
+| [Pinned core](https://github.com/Umberto-DEV/melonDS-android-lib/releases/tag/ud-nightly-2.2) | `18a82444f447fc484a2bf1a6748365305518038b` |
+| Official app and core | `909647ba` and `240e514e` |
+| Package | `me.magnum.melonds.nightly` |
+| Display version and code | `2.2-UD GH (NIGHTLY)` · 55 |
+| Native frontends | ARM64, ARM32 and x86-64 |
+| Certificate SHA-256 | `832a0223e29802245c0e9f8ca24c8358e7d21cfe0dbea347845fda751f950d86` |
+| APK SHA-256 | `2dabd58d3eff6e06f47cb72f84224bcd5bafbb407e88c122ebae4aa0a7e20bd1` |
+| Complete ZIP SHA-256 | `e5a80c4c882944ebf75d1aa1c4ebfc732820991a5b85164e49443ba836220d93` |
 
-- [Android APK](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/app-gitHub-nightly-release.apk) for installation.
-- [Complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/melonDS-UD-nightly-2.1.1.zip) with the same APK, complete recursive source, patches, license, build instructions and verification manifest.
-- [Download checksums](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/DOWNLOADS-SHA256SUMS) for the APK and complete ZIP.
+### Verification
+
+[App CI](https://github.com/Umberto-DEV/melonDS-android/actions/runs/51867693465) and [core CI](https://github.com/Umberto-DEV/melonDS-android-lib/actions/runs/51867169846)
+cover the tagged commits. Local JVM tests passed (408 tests). Lint reported
+495 warnings. On Android 15 ARM64 virtual devices with 4 KiB and 16 KiB
+pages, each configuration passed 61 standard tests, seven additional
+conditional cases and 11 native executables. Instrumentation used test builds.
+
+The signed public 54 → 55 update was checked separately with synthetic data
+on a 4 KiB ARM64 virtual device, including two cold starts. Downloads were
+compared byte for byte with the prepared files. Hardware drivers, sustained
+frame times, physical input latency and energy use require separate testing.
+See [validation procedures](VALIDATION.md).
+
+## Historical release UD Nightly 2.1.1/54
 
 2.1.1 changes only cheat import: the per-document budgets introduced by the
 3 November input hardening (250,000 cheats, 50,000 folders, 64 Mi text
@@ -60,8 +81,7 @@ runs an equivalent debug-signed ARM64 build of the same source.
 # Historical release: UD Nightly 2.1/53
 
 Superseded by 2.1.1. The original 2.1 APK, complete ZIP and `DOWNLOADS-SHA256SUMS`
-are preserved byte-for-byte inside `archive-ud-nightly-2.1.zip`, attached to the
-[2.1.1 release](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1).
+were archived together in `archive-ud-nightly-2.1.zip` with release 2.1.1.
 The `ud-nightly-2.1` tag ref was removed when 2.1.1 was published; source commit
 `e68e9459` remains in `main` history.
 

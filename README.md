@@ -1,6 +1,6 @@
 # melonDS Android UD Nightly
 
-**UD Nightly 2.2/55 is a source candidate.** It integrates the official
+**[UD Nightly 2.2/55](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.2) is available.** It integrates the official
 [Android app](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
 and its [Android core](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072).
 Custom library names can wrap, the full filename is selectable in game details,
@@ -15,22 +15,20 @@ UD Nightly is a fork of [melonDS Android](https://github.com/rafaelvcaetano/melo
 
 Check each release for its exact version, Android package, CPU architectures, signing certificate and test results. An older release does not establish that the latest source has been packaged or tested on your device.
 
-**UD Nightly 2.1.1/54 is the current download.**
-[The APK and complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.1.1)
-include the integrated official app `27321156`. The ZIP contains the complete
-recursive source, source patches, license, build instructions and verification
-manifest. Check either download with the release's `DOWNLOADS-SHA256SUMS`.
-2.1.1 restores import of complete cheat databases; see the release identity below.
-`main` may contain later documentation or packaging-tool changes. This is an independent UD fork
-release, with its own signing certificate. [Release identity and checks](docs/current/RELEASE.md)
-identify the exact binary and evidence; historical results retain their original
-candidate identities. The 2.1 publication replaces inherited tag names at the fork maintainer's
-request; published commit history and contributor attribution are preserved.
+[Download the APK](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/app-gitHub-nightly-release.apk) · [Complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/melonDS-UD-nightly-2.2.zip) · [SHA-256 checksums](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/DOWNLOADS-SHA256SUMS)
+
+Install the APK to play. The ZIP also contains recursive source, patches,
+license files, build instructions and the verification manifest. This fork
+uses its own signing certificate. Save in-game and back up your data before
+updating. Keep the existing installation and its storage permissions.
+See [release identity and checks](docs/current/RELEASE.md) for the exact
+app and core commits. Later documentation changes on `main` leave the
+signed downloads unchanged.
 
 <a id="what-is-new-compared-with-official-nightly"></a>
 ## What's new
 
-The original comparison starts from official app `c42995ca` and core `431ab4bd`. Current source integrates official `27321156`, including [Benjamin BONVARLET/Komalis's RTC PR #1664](https://github.com/rafaelvcaetano/melonDS-android/pull/1664), archive notices and the update installer. [Features and contributor provenance](docs/current/FEATURES.md) distinguish upstream work, adapted patches and UD implementations; [upstream reconciliation](docs/current/UPSTREAM.md) records the source checks.
+The original comparison starts from official app `c42995ca` and core `431ab4bd`. Current source integrates official `909647ba`, including [Benjamin BONVARLET/Komalis's RTC PR #1664](https://github.com/rafaelvcaetano/melonDS-android/pull/1664), archive notices and the update installer. [Features and contributor provenance](docs/current/FEATURES.md) distinguish upstream work, adapted patches and UD implementations; [upstream reconciliation](docs/current/UPSTREAM.md) records the source checks.
 
 - **Guided BIOS and firmware setup.** Select a folder, see separate DS/DSi results and retry a failed copy before adopting its files. UD implementation; existing firmware requirements still apply. [Setup details](docs/user-guide/UD-NIGHTLY.md#bios-and-firmware-setup) · [Implementation](https://github.com/Umberto-DEV/melonDS-android/commit/db986311)
 - **Firmware Wi-Fi controls.** Edit three connection slots, names and DNS settings; enable or disable slots from the pause menu. UD implementation; successful configuration does not establish game/server connectivity. [Connection settings](docs/user-guide/UD-NIGHTLY.md#online-connection-settings) · [Implementation](https://github.com/Umberto-DEV/melonDS-android/commit/0b5810e1)
@@ -87,7 +85,7 @@ The [issue and PR coverage register](docs/current/ISSUE-COVERAGE.csv) distinguis
 
 ## Install or update
 
-Use the APK listed in a release and verify it against [DOWNLOADS-SHA256SUMS](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/DOWNLOADS-SHA256SUMS) before installing. The [complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.1.1/melonDS-UD-nightly-2.1.1.zip) also includes that APK, source, source patches and the verification manifest. Commercial game images, personal BIOS/firmware, NAND and game saves are not included. The source retains the upstream freely redistributable BIOS replacement and its license.
+Use the APK listed in a release and verify it against [DOWNLOADS-SHA256SUMS](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/DOWNLOADS-SHA256SUMS) before installing. The [complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/melonDS-UD-nightly-2.2.zip) also includes that APK, source, source patches and the verification manifest. Commercial game images, personal BIOS/firmware, NAND and game saves are not included. The source retains the upstream freely redistributable BIOS replacement and its license.
 
 - **New UD installation:** use the standalone UD Nightly APK and select your own game and system files.
 - **Existing UD installation:** an in-place update requires the same Android package and signing certificate, with a higher version code. Back up saves, settings, layouts, cheats and system files first. Keep the app installed; do not clear its data as an update step.
