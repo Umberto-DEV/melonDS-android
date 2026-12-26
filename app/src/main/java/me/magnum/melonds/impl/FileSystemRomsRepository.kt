@@ -133,7 +133,8 @@ class FileSystemRomsRepository(
         // Only stable identity is allowed to rebind to an existing cached URI. Provider-controlled
         // names and lengths describe content; they do not prove that two documents are the same.
         val cachedRom = findRomByDocumentId(candidateRoms, uri)
-            ?: findRomByPath(candidateRoms, uri)
+            // SAF and a frontend can open the same file through different Android mount paths.
+            ?: FileUtils.findSameRegularFile(context, uri, candidateRoms) { it.uri }
 
         if (cachedRom != null)
             return@withContext cachedRom
@@ -153,13 +154,6 @@ class FileSystemRomsRepository(
         return roms.find { rom ->
             rom.uri.authority == EXTERNAL_STORAGE_PROVIDER_AUTHORITY &&
                 FileUtils.getDocumentIdOrNull(context, rom.uri)?.equals(incomingDocId, ignoreCase = true) == true
-        }
-    }
-
-    private fun findRomByPath(roms: List<Rom>, uri: Uri): Rom? {
-        val incomingPath = FileUtils.getAbsolutePathFromSingleUri(context, uri) ?: return null
-        return roms.find { rom ->
-            FileUtils.getAbsolutePathFromSingleUri(context, rom.uri) == incomingPath
         }
     }
 

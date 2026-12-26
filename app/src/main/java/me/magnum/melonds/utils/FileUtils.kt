@@ -71,21 +71,37 @@ object FileUtils {
         }
     }
 
-    // Compare both live descriptors, without treating names, sizes or identical bytes as identity.
-    // A provider may expose a pipe instead of a file. In that case keep the switch confirmation.
-    internal fun sameRegularFile(context: Context, first: Uri, second: Uri): Boolean {
+    internal fun sameRegularFile(context: Context, first: Uri, second: Uri): Boolean =
+        findSameRegularFile(context, first, listOf(second)) { it } != null
+
+    // Hold the incoming descriptor open across the search. Paths can differ across mounts,
+    // and names, sizes or identical bytes do not establish that two saves should be shared.
+    internal fun <T> findSameRegularFile(
+        context: Context,
+        first: Uri,
+        candidates: List<T>,
+        uriOf: (T) -> Uri,
+    ): T? {
+        if (candidates.isEmpty()) return null
         val resolver = context.contentResolver
         return try {
             resolver.openFileDescriptor(first, "r")?.use { left ->
                 val a = Os.fstat(left.fileDescriptor)
-                if (!OsConstants.S_ISREG(a.st_mode) || a.st_ino == 0L) return false
-                resolver.openFileDescriptor(second, "r")?.use { right ->
-                    val b = Os.fstat(right.fileDescriptor)
-                    OsConstants.S_ISREG(b.st_mode) && a.st_dev == b.st_dev && a.st_ino == b.st_ino
+                if (!OsConstants.S_ISREG(a.st_mode) || a.st_ino == 0L) return null
+                candidates.firstOrNull { candidate ->
+                    try {
+                        resolver.openFileDescriptor(uriOf(candidate), "r")?.use { right ->
+                            val b = Os.fstat(right.fileDescriptor)
+                            OsConstants.S_ISREG(b.st_mode) && a.st_dev == b.st_dev && a.st_ino == b.st_ino
+                        } == true
+                    } catch (_: Exception) {
+                        // An unavailable library entry does not rule out a later match.
+                        false
+                    }
                 }
-            } == true
+            }
         } catch (_: Exception) {
-            false
+            null
         }
     }
 

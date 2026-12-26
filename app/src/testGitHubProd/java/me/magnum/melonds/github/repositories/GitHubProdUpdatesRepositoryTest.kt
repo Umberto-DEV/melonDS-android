@@ -40,5 +40,6 @@ class GitHubProdUpdatesRepositoryTest {
         }
 
         override suspend fun getLatestNightlyRelease(): ReleaseDto = error("not used")
+        override suspend fun getLatestUdRelease(): ReleaseDto = error("not used")
     }
 }

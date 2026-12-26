@@ -1,6 +1,11 @@
 # Features and contributor provenance
 
-UD Nightly 2.2/55 adds filename selection, separate handling of display
+UD Nightly 2.2.1/56 extends the [frontend launch handling](../user-guide/ES-DE.md)
+to recognize a library ROM across different Android mount paths on a cold start.
+It also gives Nightly profiling builds the same launcher name as the release.
+Their package IDs remain distinct.
+
+UD Nightly 2.2/55 introduced filename selection, separate handling of display
 recreation, protection from leftover touch events and allocation-free
 deadline storage in the existing frame message. The [integration record](UPSTREAM.md)
 credits the official app changes and the Mali shader fix.
@@ -44,9 +49,9 @@ refer to distinct builds.
 | External launches | Resolve intended ROMs with explicit URI/launch ownership and granted content authority | Adapts [N3MI-DG #1648](https://github.com/rafaelvcaetano/melonDS-android/pull/1648), with later security restrictions. Raw filesystem access may still be blocked by scoped storage. |
 | Sleep/lid handling | Preserve the emulated close/open sequence and pause deadline during sleep/wake | Adapts [DLCSharp #1589](https://github.com/rafaelvcaetano/melonDS-android/pull/1589); LidClosePauseControllerTest and stop/teardown controls. |
 | Session lifecycle | Explicit coroutine/resource ownership and selected recovery fixes | Selected parts of [corigne #1666](https://github.com/rafaelvcaetano/melonDS-android/pull/1666). Complete Android process-death recovery is not claimed. |
-| Optional RTC catch-up | Default off, forward only, 30-second threshold, existing setting key retained | Upstream resume synchronization by [Benjamin BONVARLET/Komalis #1664](https://github.com/rafaelvcaetano/melonDS-android/pull/1664), merged by Rafael Caetano; UD policy preserved. [Resolution and tests](bugs/rtc-resume.md). |
+| Optional RTC catch-up | Default off, forward only, 30-second threshold. An existing UD preference takes priority over an upstream setting in the same file. | Upstream resume synchronization by [Benjamin BONVARLET/Komalis #1664](https://github.com/rafaelvcaetano/melonDS-android/pull/1664), merged by Rafael Caetano; UD policy preserved. [Resolution and tests](bugs/rtc-resume.md). |
 | Archive handling | Heap-aware decoder limits, bounded traversal/cache, explicit extraction-failure notices | Current source integrates official archive work including [#1524](https://github.com/rafaelvcaetano/melonDS-android/pull/1524) while retaining tighter UD limits. [Archive dossier](bugs/archive-memory.md). |
-| Android update installer | PackageInstaller session flow, failure status and localized download label | Official source through `feab12e5`; [integration evidence](UPSTREAM.md). Android package/signer/version checks still apply; inherited update discovery follows the original project. |
+| Android Nightly updates | From 2.2.1, the public UD build checks the fork for newer releases. The official build keeps its channel. | UD adds channel selection to the [upstream installer](UPSTREAM.md). Android still checks the package, signer and version. [Update from UD 2.2](../user-guide/UD-NIGHTLY.md#installation-and-data-preservation) manually. |
 
 DS/DSi emulation, OpenGL/Compute rendering, resolution scaling, DAT import and
 the underlying backup manager retain their upstream authorship. Existing ABXY

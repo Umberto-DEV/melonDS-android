@@ -183,6 +183,24 @@ public final class BiosGuidedSetupTestProvider extends DocumentsProvider {
             // subsequent copy open so the destination really contains a cancellable partial.
             return blockedNand(fixture);
         }
+        // A frontend and SAF can expose the same inode under different mount paths.
+        // Move only the test ROM between opens. Both live descriptors keep its identity.
+        if ("frontend-move".equals(fixture.mode) && !write && node.file.getName().endsWith(".nds")) {
+            synchronized (node) {
+                File alternate = new File(fixture.directory, "frontend");
+                if (!alternate.isDirectory() && !alternate.mkdir()) throw new FileNotFoundException("Alias directory");
+                File parent = alternate.equals(node.file.getParentFile()) ? fixture.directory : alternate;
+                File moved = new File(parent, node.file.getName());
+                if (!node.file.renameTo(moved)) throw new FileNotFoundException("Move fixture ROM");
+                node.file = moved;
+                return openTracked(node, mode);
+            }
+        }
+        return openTracked(node, mode);
+    }
+
+    private ParcelFileDescriptor openTracked(Node node, String mode) throws FileNotFoundException {
+        Fixture fixture = node.fixture;
         fixture.activeDescriptors.incrementAndGet();
         try {
             return ParcelFileDescriptor.open(node.file, ParcelFileDescriptor.parseMode(mode), closeHandler, error -> {

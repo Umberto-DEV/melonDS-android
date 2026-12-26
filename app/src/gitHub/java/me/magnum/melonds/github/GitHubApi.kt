@@ -9,4 +9,7 @@ interface GitHubApi {
 
     @GET("/repos/rafaelvcaetano/melonDS-android/releases/tags/nightly-release")
     suspend fun getLatestNightlyRelease(): ReleaseDto
+
+    @GET("/repos/Umberto-DEV/melonDS-android/releases/latest")
+    suspend fun getLatestUdRelease(): ReleaseDto
 }

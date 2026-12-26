@@ -303,10 +303,12 @@ class SharedPreferencesSettingsRepository(
     }
 
     override fun isRtcSyncToHostEnabled(): Boolean {
-        // Off by default: enabling this changes the game clock's behavior (it starts
-        // catching up to the device's clock instead of only running while the game plays),
-        // and existing users updating the app should not have that sprung on them.
-        return preferences.getBoolean("rtc_sync_to_host", false)
+        // Honor upstream's opt-in until a local choice exists, including an explicit opt-out.
+        return if (preferences.contains("rtc_sync_to_host")) {
+            preferences.getBoolean("rtc_sync_to_host", false)
+        } else {
+            preferences.getBoolean("sync_rtc_on_resume", false)
+        }
     }
 
     override fun getVideoRenderer(): Flow<VideoRenderer> {

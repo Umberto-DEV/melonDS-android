@@ -16,7 +16,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-class GitHubNightlyUpdatesRepository(private val api: GitHubApi, private val preferences: SharedPreferences) : UpdatesRepository {
+internal class GitHubNightlyUpdatesRepository(
+    private val api: GitHubApi,
+    private val preferences: SharedPreferences,
+    private val channel: NightlyChannel,
+) : UpdatesRepository {
     companion object {
         private const val KEY_NEXT_CHECK_DATE = "github_updates_nightly_next_check_date"
         private const val KEY_LAST_RELEASE_DATE = "github_updates_nightly_last_release_date"
@@ -25,6 +29,12 @@ class GitHubNightlyUpdatesRepository(private val api: GitHubApi, private val pre
     override suspend fun checkNewUpdate(): Result<AppUpdate?> {
         if (!shouldCheckUpdates()) {
             return Result.success(null)
+        }
+
+        when (channel) {
+            NightlyChannel.Disabled -> return Result.success(null)
+            is NightlyChannel.Ud -> return checkUdUpdate(channel.installed)
+            NightlyChannel.Official -> Unit
         }
 
         return suspendRunCatching {
@@ -51,11 +61,37 @@ class GitHubNightlyUpdatesRepository(private val api: GitHubApi, private val pre
         }
     }
 
+    // UD has numbered releases. The official rolling tag's timestamp is unrelated.
+    private suspend fun checkUdUpdate(installed: Version): Result<AppUpdate?> = suspendRunCatching {
+        val release = api.getLatestUdRelease()
+        scheduleNextUpdate()
+        if (!release.tagName.startsWith("ud-nightly-")) return@suspendRunCatching null
+        val version = NightlyChannel.parse(release.tagName.removePrefix("ud-nightly-"))
+            ?: return@suspendRunCatching null
+        if (version <= installed) return@suspendRunCatching null
+
+        val name = "app-gitHub-nightly-release.apk"
+        val url = "https://github.com/Umberto-DEV/melonDS-android/releases/download/${release.tagName}/$name"
+        val apk = release.assets.singleOrNull {
+            it.contentType == APK_CONTENT_TYPE && it.name == name && it.url == url && it.size > 0
+        } ?: return@suspendRunCatching null
+        AppUpdate(
+            AppUpdate.Type.NIGHTLY,
+            apk.id,
+            apk.url.toUri(),
+            version,
+            release.body,
+            apk.size,
+            Instant.parse(release.createdAt),
+        )
+    }
+
     override fun skipUpdate(update: AppUpdate) {
         scheduleNextUpdate()
     }
 
     override fun notifyUpdateDownloaded(update: AppUpdate) {
+        if (channel != NightlyChannel.Official) return
         // This doesn't mean that the user has actually installed the update, but we have no way to determine that. As such, just assume that the update will be installed and
         // store the date of the update
         preferences.edit {

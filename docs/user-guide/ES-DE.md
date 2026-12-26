@@ -1,18 +1,26 @@
 # Launching UD Nightly from ES-DE on Android
 
-The installed package, launch action and Android read grant determine which
-file opens. The launcher label is for people. UD Nightly 2.2 keeps the
-channel visible in every language, including Italian.
+If a game offers **Continue** in melonDS but looks like a fresh game in ES-DE,
+stop before saving. Open the game from your library and back up the working
+save. Make sure both apps use the same ROM and that melonDS can read it.
+
+Starting in UD Nightly 2.2.1, a launch from ES-DE can reuse the library
+entry even when melonDS is closed and Android shows different paths to the
+same file. This happens automatically. Two separate copies can have identical
+names and contents and still use different saves.
 
 | Build | Launcher name | Package |
 | --- | --- | --- |
 | GitHub Nightly release | melonDS Nightly | `me.magnum.melonds.nightly` |
-| Local Nightly profiling | melonDS Nightly Perf | `me.magnum.melonds.nightly.perf` |
+| Local Nightly profiling | melonDS Nightly | `me.magnum.melonds.nightly.perf` |
 | Local Nightly debug | melonDS Nightly Dev | `me.magnum.melonds.nightly.dev` |
 
-The corresponding production builds omit “Nightly”. Use the installed package
-and its original signing key for updates. Back up your in-game saves and
-configuration. Avoid changing the ROM's path or recreating a library entry.
+The two Nightly builds named “melonDS Nightly” have different package IDs.
+Check the package ID when configuring ES-DE. Older profiling builds may
+display “melonDS Nightly Perf”. Production builds use “melonDS”, “melonDS Dev”
+or “melonDS Perf”. Updates must match the installed package and signing key.
+Keep the original ROM path and library entry. The [update guide](UD-NIGHTLY.md#installation-and-data-preservation)
+covers the official Nightly and UD builds.
 
 ## Check the failure first
 
@@ -65,7 +73,9 @@ for Nintendo DS. Check individual overrides as well.
 On a disposable copy, open the game in the library first. Give it a distinct
 display name. Check the original save location and enabled cheats. Launch
 the same document from the frontend and verify the same name, progress and
-save selection. Repeating the launch while it runs should keep the session.
+save selection. Close melonDS fully and repeat the ES-DE launch. Check
+the save again before writing anything. Launching the same file while the
+game runs should keep the session.
 A different file with the same name should still ask before switching.
 Providers exposing only streams may leave the app unable to confirm identity.
 Keep the confirmation in that case.

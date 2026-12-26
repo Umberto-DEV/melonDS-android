@@ -174,12 +174,10 @@ androidComponents {
     onVariants { variant ->
         val label = buildString {
             append("melonDS")
-            if (("build" to "nightly") in variant.productFlavors) append(" Nightly")
-            when (variant.buildType) {
-                "debug" -> append(" Dev")
-                "profiling" -> append(" Perf")
-                else -> Unit
-            }
+            val nightly = ("build" to "nightly") in variant.productFlavors
+            if (nightly) append(" Nightly")
+            if (variant.buildType == "debug") append(" Dev")
+            if (variant.buildType == "profiling" && !nightly) append(" Perf")
         }
         variant.resValues.put(variant.makeResValueKey("string", "app_name"), ResValue(label))
     }

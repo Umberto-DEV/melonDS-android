@@ -13,8 +13,8 @@ before selecting its revision.
 python3 tools/release_bundle.py --revision EXACT_APP_COMMIT_SHA \
   --app-base 909647ba95ce903797e0112fedae570732bfd9cc \
   --core-base 240e514e9978a1bd3c9c50e00230075f5bf85072 \
-  --apk /path/to/verified.apk --output /path/to/new-empty-release --version 2.2 \
-  --release-date 2026-12-25 \
+  --apk /path/to/verified.apk --output /path/to/new-empty-release --version 2.2.1 \
+  --release-date 2026-12-26 \
   --verification-report /path/to/build-and-test-evidence.json
 python3 -m unittest discover -s tools -p test_release_bundle.py -v
 ```
@@ -32,7 +32,7 @@ target tree. The recursive source ZIP includes all pinned dependency licenses.
 Publish exactly these three release assets, selecting each named file explicitly:
 
 - `app-gitHub-nightly-release.apk`
-- `melonDS-UD-nightly-2.2.zip`
+- `melonDS-UD-nightly-2.2.1.zip`
 - `DOWNLOADS-SHA256SUMS`
 
 `DOWNLOADS-SHA256SUMS` contains exactly the APK and full ZIP hashes. The complete
@@ -51,7 +51,7 @@ at least 10 GiB. Packaging success does not establish Android update safety.
 
 ## Candidate check
 
-Run this before creating the new tag. The example uses the predecessor of 2.2. For the next release, supply the preceding published UD tag and the new exact revisions.
+Run this before creating the new tag. The example uses the predecessor of 2.2.1. For the next release, supply the preceding published UD tag and the new exact revisions.
 
 Run with the Android SDK build tools on PATH and a trusted certificate
 fingerprint from the preceding installation on the same channel.
@@ -60,7 +60,7 @@ Use the exact commit and expected core recorded for the build.
 ```sh
 python3 -B -m unittest discover -s tools -p test_check_candidate.py -v
 python3 -B tools/check_candidate.py --revision "$APP_SHA" --core "$CORE_SHA" \
-  --previous-tag ud-nightly-2.1.1 --channel public \
+  --previous-tag ud-nightly-2.2 --channel public \
   --certificate-sha256 "$EXPECTED_CERT" --apk "$APK" --downloads "$DOWNLOADS"
 ```
 

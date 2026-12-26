@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import me.magnum.melonds.domain.repositories.UpdatesRepository
 import me.magnum.melonds.github.GitHubApi
 import me.magnum.melonds.github.repositories.GitHubNightlyUpdatesRepository
+import me.magnum.melonds.github.repositories.NightlyChannel
 import javax.inject.Singleton
 
 @Module
@@ -20,6 +21,6 @@ object GitHubNightlyModule {
     @Singleton
     fun provideUpdatesRepository(@ApplicationContext context: Context, gitHubApi: GitHubApi): UpdatesRepository {
         val gitHubPreferences = PreferenceManager.getDefaultSharedPreferences(context)
-        return GitHubNightlyUpdatesRepository(gitHubApi, gitHubPreferences)
+        return GitHubNightlyUpdatesRepository(gitHubApi, gitHubPreferences, NightlyChannel.installed(context))
     }
 }

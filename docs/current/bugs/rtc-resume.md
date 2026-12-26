@@ -1,6 +1,16 @@
 # RTC resume synchronization and stopped-session guard
 
-Current source retains Benjamin BONVARLET/Komalis's upstream PR #1664 and the fork's existing default-off, forward-only policy. Historical evidence below was collected on 4 November 2026.
+## UD Nightly 2.2.1/56
+
+A saved `rtc_sync_to_host` setting takes priority, even when it’s off.
+If only the upstream `sync_rtc_on_resume` key exists in the same preferences,
+melonDS uses its value. With neither key set, sync stays off. This preserves
+the existing forward-only policy and 30-second threshold. Separate Android
+packages keep their own settings.
+
+[RTC preference tests](../../../app/src/test/java/me/magnum/melonds/impl/RtcPreferenceTest.kt)
+cover the key combinations. The historical account below describes the
+integration of Benjamin BONVARLET/Komalis’s PR #1664 on November 4, 2026.
 
 ## The four commits
 

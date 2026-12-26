@@ -1,6 +1,6 @@
 # Applying the UD source patches
 
-These instructions cover [UD Nightly 2.2/55](../current/RELEASE.md). For older packages follow the instructions bundled with that version.
+These instructions cover [UD Nightly 2.2.1/56](../current/RELEASE.md). For older packages follow the instructions bundled with that version.
 
 Verify the complete ZIP against `DOWNLOADS-SHA256SUMS`, then extract it
 and verify the inner `SHA256SUMS`. Use the app revision and core gitlink in
@@ -14,52 +14,59 @@ In that case use the complete recursive source archive included in the ZIP.
 | Android app | `909647ba95ce903797e0112fedae570732bfd9cc` |
 | Android core | `240e514e9978a1bd3c9c50e00230075f5bf85072` |
 
-The Android app patch includes `.gitmodules` and the core gitlink, so it
-reconstructs the complete app source revision. Start with a clean checkout of
+**Use just the app patch to build the full app.** It sets the submodule URL
+and pins [the core at `0301a8a4`](https://github.com/Umberto-DEV/melonDS-android-lib/commit/0301a8a40a0808551c7ed4031d3c023d890025ec). Start with a clean checkout of
 the stated Android app base. Keep your working project and its data backed up.
 
 ```sh
-git apply --check --index /path/to/melonDS-UD-2.2-app-source.patch
-git apply --index /path/to/melonDS-UD-2.2-app-source.patch
+git apply --check --index /path/to/melonDS-UD-2.2.1-app-source.patch
+git apply --index /path/to/melonDS-UD-2.2.1-app-source.patch
 git submodule sync --recursive
 git submodule update --init --recursive
 ```
 
 Indexed patch application updates the core gitlink as well as files. The submodule
 commands synchronize fork URLs and fetch the exact pinned core and other dependencies.
-Verify `git submodule status --recursive`; no entry should begin with `+` or `-`.
-Do not then apply the core patch to that already updated core checkout.
+Check that `git submodule status --recursive` lists the expected core and
+that every line starts with a space. Applying the core patch again would
+repeat changes you already have.
 
 The separate core patch is an alternative for developers working directly
-from the official core revision listed above:
+from the official core revision listed above.
 
 ```sh
-git apply --check --index /path/to/melonDS-UD-2.2-core-source.patch
-git apply --index /path/to/melonDS-UD-2.2-core-source.patch
+git apply --check --index /path/to/melonDS-UD-2.2.1-core-source.patch
+git apply --index /path/to/melonDS-UD-2.2.1-core-source.patch
 ```
 
-Stop if a check fails. Do not force patches onto a different revision. Each
-patch was applied to a temporary index at its stated base; the resulting
-complete index, including file modes and app gitlinks, matched the fork.
+Stop if a check fails. Do not force patches onto a different revision.
+For a reproducibility check, compare `git write-tree` to the corresponding
+tree in `BUILD-MANIFEST.json`. This includes the staged file modes and the
+app’s core gitlink.
 
 To use the complete source instead of patches, extract
-`melonDS-UD-nightly-2.2-source.zip` from the bundle. Its `source/` directory
+`melonDS-UD-nightly-2.2.1-source.zip` from the bundle. Its `source/` directory
 includes the pinned core and other submodule sources, with their licenses.
 A GitHub automatic source ZIP does not include submodule contents.
 
 ## Build and sign
 
 Run the build from the extracted `source/` directory or the patched app checkout.
-Use Java 21 and the SDK, NDK and CMake versions declared by the source. Configure
-your own signing key in untracked `local.properties`, following the main
-[build instructions](../../README.md#building), then run:
+Use Java 21 and the SDK, NDK and CMake versions declared by the source.
+To try it alongside the official Nightly, run
+`sh ./gradlew :app:assembleGitHubNightlyDebug`. Give the separate `.dev`
+package copies of your files.
+
+For a release build, configure your signing key in untracked
+`local.properties` as described in the [build instructions](../../README.md#building).
+Then run the release task.
 
 ```sh
 sh ./gradlew :app:assembleGitHubNightlyRelease
 ```
 
-The GitHub release uses version code 55 and the display version
-`2.2-UD GH (NIGHTLY)`. Reproduce the exact source/build metadata in the bundle's
+The GitHub release uses version code 56 and the display version
+`2.2.1-UD GH (NIGHTLY)`. Reproduce the exact source/build metadata in the bundle's
 `BUILD-MANIFEST.json`; do not lower the version code of an existing installation.
 
 Use the existing signing identity for the installation you intend to update.

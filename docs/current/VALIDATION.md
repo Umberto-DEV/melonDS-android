@@ -1,6 +1,18 @@
 # Validation commands and evidence levels
 
-## UD Nightly 2.2/55 checks
+## UD Nightly 2.2.1/56 checks
+
+Use disposable data for the signed 55 → 56 update. Compare the package,
+signing certificate, UID and first install time. Check saves, library access,
+cheat selections, settings and controller layouts before the update and
+after two cold starts. On a separate guest, confirm Android rejects the UD
+release over a differently signed official Nightly. Verify the original app
+is unchanged and the debug APK installs alongside it. Check the update
+channel for each signer and package. With checks enabled, only a newer
+UD release should trigger an offer in the public UD app. Repeat with
+**Check for updates** off and confirm there’s no offer.
+
+### Android regression checks
 
 See [release results](RELEASE.md) for the checks completed on each build. The following instructions also cover checks that require physical hardware.
 
@@ -39,7 +51,9 @@ the tested revision and distinguishes local runtime evidence from packaging chec
   repeated surface creation, actual GL background pixels, first-frame EGL and
   immediate teardown. Run `FrontendLaunchTest` alone on a fresh ARM64
   development guest with `frontendLaunch=true` and `dedicatedFixtureAvd=true`.
-  It uses a separate provider, two same-name files and different save markers.
+  The test provider moves one file between opens while keeping the same
+  underlying file. Check both cold and warm launches and verify that a second
+  file with the same name keeps its own save marker.
 - On a fresh guest run `NotificationPromptAndroidTest` with
   `dedicatedPromptAvd=true` before granting notifications in the dedicated
   WorkManager test. Verify the prompt after choosing background progress,
@@ -53,11 +67,11 @@ the tested revision and distinguishes local runtime evidence from packaging chec
   An unsupported context exercises fallback only. Validate native GLES 3.2,
   simultaneous physical displays and sustained performance separately.
 
-### Counting Android tests for 2.2/55
+### Counting Android tests for the 2.2 series
 
 Keep the raw `am instrument -w -r` output for each invocation with the app
 and test APK digests, guest API, ABI, page size and runner arguments.
-For this source revision the default run reports 68 tests, including seven
+The 2.2/55 baseline reported 68 tests in the default run, including seven
 assumptions. Require 61 passes and exactly those seven identities. Review any
 change in the test inventory before adjusting the expected count.
 

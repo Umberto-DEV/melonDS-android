@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import me.magnum.melonds.R
 import me.magnum.melonds.common.DirectoryAccessValidator
 import me.magnum.melonds.common.UriPermissionManager
+import me.magnum.melonds.domain.repositories.SettingsRepository
 import me.magnum.melonds.impl.SettingsBackupManager
 import me.magnum.melonds.ui.settings.PreferenceFragmentTitleProvider
 import javax.inject.Inject
@@ -26,6 +27,7 @@ class SystemPreferencesFragment : BasePreferenceFragment(), PreferenceFragmentTi
     @Inject lateinit var uriPermissionManager: UriPermissionManager
     @Inject lateinit var directoryAccessValidator: DirectoryAccessValidator
     @Inject lateinit var settingsBackupManager: SettingsBackupManager
+    @Inject lateinit var settingsRepository: SettingsRepository
 
     private val backupInternalLayoutLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -115,6 +117,12 @@ class SystemPreferencesFragment : BasePreferenceFragment(), PreferenceFragmentTi
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.pref_system, rootKey)
+        // Show upstream's saved value without turning it into a local override on screen open.
+        findPreference<SwitchPreference>("rtc_sync_to_host")!!.apply {
+            isPersistent = false
+            isChecked = settingsRepository.isRtcSyncToHostEnabled()
+            isPersistent = true
+        }
         val jitPreference = findPreference<SwitchPreference>("enable_jit")!!
 
         if (Build.SUPPORTED_64_BIT_ABIS.isEmpty()) {

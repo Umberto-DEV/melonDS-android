@@ -1,29 +1,26 @@
 # melonDS Android UD Nightly
 
-**[UD Nightly 2.2/55](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.2) is available.** It integrates the official
-[Android app](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
-and its [Android core](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072).
-Custom library names can wrap, the full filename is selectable in game details,
-and each screen waits for its own new dimensions after recreation.
-The app also releases audio buffers on exit and avoids repeated checks
-of an unavailable library folder during a scan.
-See [changes and limitations](docs/current/UPSTREAM.md).
+UD Nightly is an independent fork of [Rafael Caetano’s Android port](https://github.com/rafaelvcaetano/melonDS-android) of [melonDS](https://melonds.kuribo64.net/), the Nintendo DS and DSi emulator.
 
-UD Nightly is a fork of [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android), the Android port of the [melonDS](https://melonds.kuribo64.net/) Nintendo DS and DSi emulator. It adds easier setup and controls, and includes fixes for saves, imports, Android lifecycle handling and the native core.
+**UD Nightly 2.2.1/56** fixes an issue where launching a game from ES-DE with
+melonDS closed could leave you looking at a new game instead of your save.
+When Android exposes the same ROM through two different paths, melonDS can
+now match the file to your library entry and use its save location.
+[ES-DE setup and troubleshooting](docs/user-guide/ES-DE.md)
 
-[Downloads and release notes](https://github.com/Umberto-DEV/melonDS-android/releases) · [Feature and update guide](docs/user-guide/UD-NIGHTLY.md) · [Android core fork](https://github.com/Umberto-DEV/melonDS-android-lib)
+**Updating from UD 2.2?** Install 2.2.1 manually from this fork.
+Starting with 2.2.1, the public UD build checks this fork for newer releases.
+You can turn that off in **Settings → General → Check for updates**.
 
-Check each release for its exact version, Android package, CPU architectures, signing certificate and test results. An older release does not establish that the latest source has been packaged or tested on your device.
+[Latest release and complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/latest) · [Latest APK](https://github.com/Umberto-DEV/melonDS-android/releases/latest/download/app-gitHub-nightly-release.apk) · [SHA-256 checksums](https://github.com/Umberto-DEV/melonDS-android/releases/latest/download/DOWNLOADS-SHA256SUMS)
 
-[Download the APK](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/app-gitHub-nightly-release.apk) · [Complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/melonDS-UD-nightly-2.2.zip) · [SHA-256 checksums](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/DOWNLOADS-SHA256SUMS)
+Check the release title before downloading. The source on `main` can be ahead
+of the published APK. The APK includes the [Android core](https://github.com/Umberto-DEV/melonDS-android-lib/commit/0301a8a40a0808551c7ed4031d3c023d890025ec).
+If you already use the official Nightly, keep it installed and use the
+[Dev build](#building) to try this fork alongside it. The two release APKs
+use different signing keys.
 
-Install the APK to play. The ZIP also contains recursive source, patches,
-license files, build instructions and the verification manifest. This fork
-uses its own signing certificate. Save in-game and back up your data before
-updating. Keep the existing installation and its storage permissions.
-See [release identity and checks](docs/current/RELEASE.md) for the exact
-app and core commits. Later documentation changes on `main` leave the
-signed downloads unchanged.
+[Install or update](#install-or-update) · [Player guide](docs/user-guide/UD-NIGHTLY.md) · [Builds and test results](docs/current/RELEASE.md) · [Changes and credits](docs/current/FEATURES.md)
 
 <a id="what-is-new-compared-with-official-nightly"></a>
 ## What's new
@@ -37,7 +34,7 @@ The original comparison starts from official app `c42995ca` and core `431ab4bd`.
 - **Remove one library entry.** The ROM details page can forget a selected entry and its per-game settings/history while keeping ROMs, saves, cheats and other entries. The confirmation identifies its exact URI. A file still present can be rediscovered by a later scan. Included in current UD Nightly; selected-entry removal and cold persistence passed on the named ARM64 emulator and Thor candidates. [Behavior, regression tests and limits](docs/current/bugs/library-entry-removal.md)
 - **Combination hotkeys and hold to fast-forward.** Adapt [WailAbou's #1606](https://github.com/rafaelvcaetano/melonDS-android/pull/1606) and [#1608](https://github.com/rafaelvcaetano/melonDS-android/pull/1608), with interrupted-input controls. Optional fast-forward mute adapts [dysprosium's #1625](https://github.com/rafaelvcaetano/melonDS-android/pull/1625); it is a listening option, not an audio-fidelity fix. [Controls](docs/user-guide/UD-NIGHTLY.md#settings-and-controls)
 - **External launches and sleep/lid handling.** Adapt [N3MI-DG's #1648](https://github.com/rafaelvcaetano/melonDS-android/pull/1648) and [DLCSharp's #1589](https://github.com/rafaelvcaetano/melonDS-android/pull/1589), with selected lifecycle fixes from [corigne's #1666](https://github.com/rafaelvcaetano/melonDS-android/pull/1666). Complete recovery after process death is not claimed. [Adaptation scope](docs/current/FEATURES.md)
-- **Optional forward-only clock correction.** Resume synchronization is now upstream via Benjamin BONVARLET/Komalis's [#1664](https://github.com/rafaelvcaetano/melonDS-android/pull/1664). UD retains its existing default-off setting and only advances a clock that is at least 30 seconds behind. [Policy and limits](docs/current/bugs/rtc-resume.md)
+- **Optional forward-only clock correction.** Resume synchronization is now upstream via Benjamin BONVARLET/Komalis's [#1664](https://github.com/rafaelvcaetano/melonDS-android/pull/1664). UD honors a previous clock sync choice in the same settings file. Sync defaults to off and only advances a clock that is at least 30 seconds behind. [Policy and limits](docs/current/bugs/rtc-resume.md)
 
 DS/DSi emulation, OpenGL/Compute rendering, high-resolution 3D, DAT import and the underlying backup manager retain their upstream authorship. The [core overview](https://github.com/Umberto-DEV/melonDS-android-lib#whats-new) describes the optional hostname-override API and shared-core changes; the firmware Wi-Fi editor does not call that API.
 
@@ -85,16 +82,25 @@ The [issue and PR coverage register](docs/current/ISSUE-COVERAGE.csv) distinguis
 
 ## Install or update
 
-Use the APK listed in a release and verify it against [DOWNLOADS-SHA256SUMS](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/DOWNLOADS-SHA256SUMS) before installing. The [complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/melonDS-UD-nightly-2.2.zip) also includes that APK, source, source patches and the verification manifest. Commercial game images, personal BIOS/firmware, NAND and game saves are not included. The source retains the upstream freely redistributable BIOS replacement and its license.
+Save in-game and back up your saves, settings, layouts, cheats and system
+files first. Check the APK against `DOWNLOADS-SHA256SUMS` from the same
+[release](https://github.com/Umberto-DEV/melonDS-android/releases/latest).
 
-- **New UD installation:** use the standalone UD Nightly APK and select your own game and system files.
-- **Existing UD installation:** an in-place update requires the same Android package and signing certificate, with a higher version code. Back up saves, settings, layouts, cheats and system files first. Keep the app installed; do not clear its data as an update step.
-- **Official Nightly installation:** UD Nightly follows the `.nightly` package name but has a different signing identity. Android will reject replacing the author's signed APK with a fork-signed APK.
-- **Earlier `.nightly.perf` installation:** the current public release provides no compatible legacy APK. The public `.nightly` APK cannot update it in place. Private databases and saved document permissions do not transfer automatically between package names.
+| Your installation | What to do |
+| --- | --- |
+| First UD install | Install the standalone APK and grant access to your game and system files. |
+| Public UD Nightly, including 2.2/55 | Open the new UD APK and choose **Update**. Keep the existing app, files and folder permissions. Get UD updates from this fork. |
+| Official Nightly | Keep the official app. The UD release shares its package ID but uses a different signing key. Use **melonDS Nightly Dev** with copies of your files for testing. |
+| Local profiling or debug build | Update only with a build signed for that same package. Check the package ID, since the Nightly profiling and release builds share a launcher name. |
 
-A [source patch](docs/user-guide/SOURCE-PATCHES.md), included in the complete ZIP, is for developers applying changes to the documented source revision and rebuilding. It cannot turn the author's signed APK into an update signed by this fork. [Installation and update details](docs/user-guide/UD-NIGHTLY.md#installation-and-data-preservation)
+If Android refuses the update, stop and check the package and certificate.
+Keep your app data intact. The UD release package is `me.magnum.melonds.nightly`
+and its signing certificate SHA-256 is `832a0223e29802245c0e9f8ca24c8358e7d21cfe0dbea347845fda751f950d86`.
+[Installation and data preservation](docs/user-guide/UD-NIGHTLY.md#installation-and-data-preservation)
 
-The persistent UD release signing certificate has SHA-256 fingerprint `832a0223e29802245c0e9f8ca24c8358e7d21cfe0dbea347845fda751f950d86`. Verify the downloaded APK against the manifest inside the complete ZIP. Earlier `.perf` builds use a different preserved local identity and require their separately labeled update.
+The complete ZIP includes the same APK, recursive source, [source patches](docs/user-guide/SOURCE-PATCHES.md),
+licenses and build details. Supply your own game and system files. The source
+includes the upstream freely redistributable BIOS replacement and its license.
 
 ## Supported behavior and limits
 
@@ -108,7 +114,7 @@ Both fork repositories use `main`. The app pins the exact core revision as a Git
 
 ```sh
 git clone --recurse-submodules --branch main https://github.com/Umberto-DEV/melonDS-android.git
-cd melonds-android
+cd melonDS-android
 sh ./gradlew :app:assembleGitHubNightlyDebug
 ```
 

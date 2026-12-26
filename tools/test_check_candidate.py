@@ -102,10 +102,15 @@ class ApkTest(unittest.TestCase):
     def test_exact_channel(self):
         self.validate()
         private = BADGING.replace("nightly'", "nightly.perf'").replace("(NIGHTLY)", "(NIGHTLY) (PROFILING)")
-        private = private.replace("melonDS Nightly", "melonDS Nightly Perf")
         self.validate(private, channel="private")
         with self.assertRaises(ValueError):
             self.validate(private)
+        with self.assertRaises(ValueError):
+            self.validate(BADGING, channel="private")
+        for old in [private.replace("melonDS Nightly", "melonDS Nightly Perf"),
+                    private.replace("label-it:'melonDS Nightly'", "label-it:'melonDS Nightly Perf'")]:
+            with self.subTest(badging=old), self.assertRaisesRegex(ValueError, "launcher"):
+                self.validate(old, channel="private")
 
     def test_localized_launcher_name_must_preserve_the_channel(self):
         with self.assertRaisesRegex(ValueError, "launcher"):

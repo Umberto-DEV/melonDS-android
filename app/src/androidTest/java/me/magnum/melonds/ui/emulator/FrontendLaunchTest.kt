@@ -64,8 +64,8 @@ class FrontendLaunchTest {
 
     private data class Fixture(val rom: Rom, val save: Uri, val bytes: ByteArray, val alias: Uri)
 
-    private fun fixture(homebrew: ByteArray, marker: Int): Fixture {
-        val registration = app.contentResolver.call(control, "fixture-register", "normal", Bundle().apply {
+    private fun fixture(homebrew: ByteArray, marker: Int, mode: String = "normal"): Fixture {
+        val registration = app.contentResolver.call(control, "fixture-register", mode, Bundle().apply {
             putString("name", name)
             putByteArray("bytes", homebrew)
         })
@@ -106,7 +106,7 @@ class FrontendLaunchTest {
         val frontend = FrontendAliasProvider.GrantReceiver::class.java
         grant(saf, BiosGuidedSetupTestProvider.GrantReceiver.GRANT)
         try {
-            val a = fixture(homebrew, 1)
+            val a = fixture(homebrew, 1, mode = "frontend-move")
             val b = fixture(homebrew, 2)
             assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
                 app.checkUriPermission(a.alias, android.os.Process.myPid(), android.os.Process.myUid(),

@@ -1,5 +1,29 @@
 # Official source integration
 
+## UD Nightly 2.2.1/56
+
+The [official app](https://github.com/rafaelvcaetano/melonDS-android/commit/909647ba95ce903797e0112fedae570732bfd9cc)
+and [official core](https://github.com/rafaelvcaetano/melonDS-android-lib/commit/240e514e9978a1bd3c9c50e00230075f5bf85072)
+remain the patch bases. The [UD core](https://github.com/Umberto-DEV/melonDS-android-lib/commit/0301a8a40a0808551c7ed4031d3c023d890025ec) differs from 2.2
+only in its README.
+
+UD adds update channel selection to the existing Android installer. Starting
+with 2.2.1, the public UD Nightly checks the fork’s latest release. Official
+Nightly builds keep the upstream channel. Debug, profiling and other signing
+identities get no in-app Nightly update. Keep the existing installation and
+[update from UD 2.2 manually](../user-guide/UD-NIGHTLY.md#installation-and-data-preservation).
+
+For [clock sync on resume](bugs/rtc-resume.md), an existing UD choice
+takes priority. If only the upstream choice exists in the same settings
+file, melonDS uses that value. Sync stays off by default.
+
+On a cold launch, the Android app checks both open file descriptors when
+a frontend passes a ROM under a different path. Matching device and inode
+numbers identify the same regular file. A name match alone can’t link a
+second copy to the first copy’s save. A provider that only exposes a stream
+may prevent a match. See [setup](../user-guide/ES-DE.md),
+[validation](VALIDATION.md) and [external launch credits](FEATURES.md).
+
 ## UD Nightly 2.2/55
 
 The official [Nightly build](https://github.com/rafaelvcaetano/melonDS-android/actions/runs/44652748378)

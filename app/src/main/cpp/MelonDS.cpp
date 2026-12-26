@@ -462,4 +462,3 @@ namespace MelonDSAndroid
         openGlContext->Release();
     }
 }
-

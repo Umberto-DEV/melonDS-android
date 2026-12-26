@@ -1,6 +1,14 @@
 # UD Nightly: features, fixes and updates
 
-## UD Nightly 2.2/55
+## UD Nightly 2.2.1/56
+
+If you use ES-DE, start a game you’ve already added to the melonDS library.
+Even if melonDS is closed, it can reuse the library entry and save location
+when Android exposes the same ROM through a different path. No new setting
+is needed. If you don’t see your progress, close the game without saving
+and check the [ES-DE guide](ES-DE.md).
+
+### Features carried over from UD Nightly 2.2
 
 Open a game's details to select and copy its full filename. A custom name can
 use two lines in the library. Clear it to display the original title. Renaming
@@ -26,13 +34,15 @@ On devices advertising OpenGL ES 3.2 you can select Compute under video
 settings. Start at 1×. If graphics look wrong, select Software again. Support
 for the API alone cannot establish that a specific GPU driver renders correctly.
 
-The [2.2 release](../current/UPSTREAM.md) integrates Android Nightly
+The [2.2 series](../current/UPSTREAM.md) integrates Android Nightly
 app `909647ba` and core `240e514e`. Check the release notes for the exact
 source and APK included in a download.
 
-[UD Nightly 2.2/55](../current/RELEASE.md) retains upstream RTC PR #1664. Resume
-synchronization exists upstream; UD retains its existing default-off,
-forward-only, 30-second policy and preference key.
+To catch up to your device’s clock on resume, go to **Settings → System →
+Sync clock with device**. The emulator only advances the clock if it’s at
+least 30 seconds behind. A previous UD choice, including off, takes priority
+over an older setting in the same app data. With no saved choice, sync
+starts off. [Clock behavior and credits](../current/bugs/rtc-resume.md)
 
 ## Frontend launches
 
@@ -96,13 +106,28 @@ The finding register counts reports separately from underlying causes. Proof lev
 
 ## Installation and data preservation
 
-An APK update preserves an existing installation only when Android accepts its package name, signer and version. Public UD Nightly follows upstream's `.nightly` application ID, but its certificate belongs to this fork. It cannot update Nightly signed by the original author. The earlier Thor package `.nightly.perf` needs its own matching update.
+An APK update preserves an existing installation only when Android accepts its package name, signer and version. Public UD Nightly follows upstream's `.nightly` application ID, but its certificate belongs to this fork. It cannot update Nightly signed by the original author. Local `.nightly.perf` builds need their own matching update.
+
+To try UD while keeping the official Nightly installed, use the [Dev build](../../README.md#building)
+with package ID `me.magnum.melonds.nightly.dev`. Give it a separate folder
+with copies of your games and saves. Separate app IDs isolate each app’s
+private data, but both apps can write to a shared folder if you allow it.
+The public APK already includes the core.
 
 The persistent UD release certificate's SHA-256 fingerprint is `832a0223e29802245c0e9f8ca24c8358e7d21cfe0dbea347845fda751f950d86`. Release notes must identify the exact APK digest and certificate; verify both before installing.
 
-Use this fork's [release downloads](https://github.com/Umberto-DEV/melonDS-android/releases) for UD updates. The inherited in-app update checker follows the original project and does not distribute fork-signed updates. An official APK cannot replace the UD signer; it also has a different package from the legacy `.nightly.perf` installation.
+UD 2.2 checks the original project for updates. Download the 2.2.1 APK
+manually from [this fork](https://github.com/Umberto-DEV/melonDS-android/releases/latest).
+Starting with 2.2.1, the public UD build checks this fork’s latest release
+and offers newer versions through the Android installer. To stop the checks,
+turn off **Settings → General → Check for updates**. You can turn it back on
+at any time. Official Nightly builds keep their original update channel.
+Dev, profiling and custom-signed builds don’t offer in-app Nightly updates.
 
-For a supported same-package, same-signer update:
+### Updating public UD Nightly
+
+For an update from UD 2.2/55 to 2.2.1/56, use the public UD release APK.
+A savestate from an earlier version may fail to load. Keep a native in-game save.
 
 1. Complete an in-game save and close the game normally.
 2. Back up current raw saves, savestates, settings, layouts, cheat data and firmware/NAND that may be written. Verify that copies are readable and match current originals.

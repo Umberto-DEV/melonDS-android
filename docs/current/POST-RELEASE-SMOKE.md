@@ -45,7 +45,7 @@ Day Care course or Pro shiny hunt; those populated workflows are not inferred.
 
 This smoke was run on UD Nightly 2.1.11 and is not a result for later releases. See the [current release record](RELEASE.md) for evidence specific to the latest APK.
 The source patches are for rebuilding source code. They cannot convert the
-original author's differently signed APK into an in-place UD update. In-app
-update discovery still follows the original project; obtain UD updates from
-this fork's release page. Historical Android packages were withdrawn at the
+original author's differently signed APK into an in-place UD update. The code 52
+update checker follows the original project. Get UD updates from
+this fork’s release page. Historical Android packages were withdrawn at the
 maintainer's request; their source tags and original evidence identities remain.

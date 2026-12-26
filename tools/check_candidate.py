@@ -71,7 +71,7 @@ def check_manifest(badging, signer, channel, certificate, version, code):
             raise ValueError(f"Unexpected APK {field}, expected {expected}")
     if re.search(r"^application-debuggable\b", badging, re.M):
         raise ValueError("Debuggable APK is not a candidate")
-    launcher = "melonDS Nightly" + (" Perf" if private else "")
+    launcher = "melonDS Nightly"
     names = re.findall(r"^application-label(?:-[^:]+)?:'([^']*)'$", badging, re.M)
     if f"application-label:'{launcher}'" not in badging.splitlines() or set(names) != {launcher}:
         raise ValueError(f"Every launcher label must be {launcher}")

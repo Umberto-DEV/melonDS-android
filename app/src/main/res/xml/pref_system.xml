@@ -32,8 +32,7 @@
             android:key="rtc_sync_to_host"
             android:title="@string/rtc_sync_to_host"
             android:summary="@string/rtc_sync_to_host_summary"
-            app:iconSpaceReserved="false"
-            android:defaultValue="false" />
+            app:iconSpaceReserved="false" />
 
     <!-- Disabled: the internal/external split relies on a "target" field that
          LayoutConfigurationDto never serializes, so the filter always matches nothing.

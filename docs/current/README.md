@@ -1,7 +1,7 @@
 # Current technical documentation
 
-This documentation describes UD Nightly 2.2/55 and retained fixes. Evidence retains the exact candidate on which it was collected;
-a dated pass is not fresh acceptance of every later build. Superseded
+This documentation covers UD Nightly 2.2.1/56 and earlier fixes.
+Test results apply to the build named in each report. Superseded
 release-only reports and operational drafts are no longer public files.
 Their original source/scan identities remain where needed to interpret the
 current regression evidence; published Git history and archived tag identities are preserved.
@@ -23,5 +23,5 @@ The issue register retains each checked timestamp; it is not a live count of
 open upstream issues. Locally fixed, merged upstream and closed in a service
 are distinct states. DS/DSi HOME quota, arbitrary provider faults, physical
 drivers, multiplayer, spoken accessibility and performance claims require their
-own named evidence. The [current smoke's limits](POST-RELEASE-SMOKE.md#limits-and-installation)
-apply to the release, independently of older component tests.
+own named evidence. The [historical smoke test](POST-RELEASE-SMOKE.md#limits-and-installation)
+covers only the release named in that report.

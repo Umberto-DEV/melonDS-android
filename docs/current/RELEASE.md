@@ -1,18 +1,32 @@
-# UD Nightly 2.2/55
+# UD Nightly 2.2.1/56
 
-[Release notes](https://github.com/Umberto-DEV/melonDS-android/releases/tag/ud-nightly-2.2) · [Android APK](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/app-gitHub-nightly-release.apk) · [Complete ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/melonDS-UD-nightly-2.2.zip) · [SHA-256 checksums](https://github.com/Umberto-DEV/melonDS-android/releases/download/ud-nightly-2.2/DOWNLOADS-SHA256SUMS)
+[Latest release and ZIP](https://github.com/Umberto-DEV/melonDS-android/releases/latest) · [Latest APK](https://github.com/Umberto-DEV/melonDS-android/releases/latest/download/app-gitHub-nightly-release.apk) · [Checksums](https://github.com/Umberto-DEV/melonDS-android/releases/latest/download/DOWNLOADS-SHA256SUMS)
 
-The standalone APK includes the Android core. The complete ZIP adds recursive
-source, both source patches, licenses, build instructions and a verification
-manifest. Use this ZIP for the complete checkout with its submodules.
-See [update instructions](../user-guide/UD-NIGHTLY.md), [app and core changes](UPSTREAM.md)
-and [applying the patches](../user-guide/SOURCE-PATCHES.md).
+Check the release title and verify both downloads against that release’s
+`DOWNLOADS-SHA256SUMS`. For 2.2.1, look for the `ud-nightly-2.2.1` tag
+and the `melonDS-UD-nightly-2.2.1.zip` asset.
+The ZIP contains the signed APK, full source with dependencies, app and core
+patches, licenses and `BUILD-MANIFEST.json` with exact revisions and checks.
+See [how to update](../user-guide/UD-NIGHTLY.md#installation-and-data-preservation)
+and [how to build from one patch](../user-guide/SOURCE-PATCHES.md).
+
+Upgrade from public UD 2.2 manually. The public UD build checks this fork
+for newer releases starting with 2.2.1.
+
+This update fixes [cold starts from ES-DE](../user-guide/ES-DE.md). The app
+can reuse the library’s save location when two paths point to the same file.
+The public UD APK targets `me.magnum.melonds.nightly`, version
+`2.2.1-UD GH (NIGHTLY)`, code 56. The [core](https://github.com/Umberto-DEV/melonDS-android-lib/commit/0301a8a40a0808551c7ed4031d3c023d890025ec)
+includes the same code as 2.2 with an updated README. See
+[official revisions and contributor credits](UPSTREAM.md).
+
+## Previous release UD Nightly 2.2/55
 
 | Field | Released build |
 | --- | --- |
 | Tag on both forks | `ud-nightly-2.2` |
 | [App](https://github.com/Umberto-DEV/melonDS-android/tree/ud-nightly-2.2) | `e89fda397fe6351dea27146c3335cf90849f5cd4` |
-| [Pinned core](https://github.com/Umberto-DEV/melonDS-android-lib/releases/tag/ud-nightly-2.2) | `18a82444f447fc484a2bf1a6748365305518038b` |
+| [Pinned core](https://github.com/Umberto-DEV/melonDS-android-lib/tree/ud-nightly-2.2) | `18a82444f447fc484a2bf1a6748365305518038b` |
 | Official app and core | `909647ba` and `240e514e` |
 | Package | `me.magnum.melonds.nightly` |
 | Display version and code | `2.2-UD GH (NIGHTLY)` · 55 |
@@ -193,8 +207,8 @@ starts at `431ab4bd`. The full source archive includes all four pinned
 submodules and their licenses. No ROM, raw save, BIOS, firmware/NAND, credentials
 or signing material is distributed. No legacy Thor `.perf` APK is provided by
 this release. Use [the update guide](../user-guide/UD-NIGHTLY.md#installation-and-data-preservation)
-to preserve package, signer and data; the inherited in-app checker still
-follows the original project.
+to preserve package, signer and data. The code 52 update checker follows
+the original project.
 
 ## Package revision 2
 

@@ -3,7 +3,7 @@
 Start with the [current technical documentation](../current/README.md),
 [bug dossiers](../current/bugs/README.md) and
 [security occurrence register](../current/security/README.md).
-See [UD Nightly 2.2/55 integration](../current/UPSTREAM.md) and the [published package](../current/RELEASE.md). The historical
+See [UD Nightly 2.2.1/56 integration](../current/UPSTREAM.md) and the [release notes](../current/RELEASE.md). The historical
 [code-52 smoke](../current/POST-RELEASE-SMOKE.md) retains its own exact APK,
 update baseline, copied raw save and Android target.
 
